@@ -113,24 +113,22 @@ watch(open, (val) => { if (!val) resetForm() })
         </UFormField>
 
         <div>
-          <div class="flex rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden mb-3">
-            <button
-              type="button"
-              class="flex-1 px-4 py-2 text-sm font-medium transition-colors"
-              :class="activeTab === 'url' ? 'bg-primary-500 text-white' : 'hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-400'"
+          <UButtonGroup class="w-full mb-3">
+            <UButton
+              label="URL"
+              :variant="activeTab === 'url' ? 'solid' : 'outline'"
+              color="neutral"
+              class="flex-1"
               @click="activeTab = 'url'"
-            >
-              URL
-            </button>
-            <button
-              type="button"
-              class="flex-1 px-4 py-2 text-sm font-medium transition-colors border-l border-gray-200 dark:border-gray-700"
-              :class="activeTab === 'upload' ? 'bg-primary-500 text-white' : 'hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-400'"
+            />
+            <UButton
+              label="Upload file"
+              :variant="activeTab === 'upload' ? 'solid' : 'outline'"
+              color="neutral"
+              class="flex-1"
               @click="activeTab = 'upload'"
-            >
-              Upload file
-            </button>
-          </div>
+            />
+          </UButtonGroup>
 
           <UFormField v-if="activeTab === 'url'" label="Logo URL" required>
             <UInput v-model="form.logoUrl" placeholder="https://example.com/logo.png" class="w-full" />

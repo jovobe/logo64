@@ -45,21 +45,25 @@ function onCompanyDeleted(_id: string) {
       <AddCompanyModal @added="refresh()" />
     </div>
 
-    <div v-if="!companies?.length" class="text-center py-16 text-muted">
-      <p class="mb-4">
-        No companies yet.
+    <div v-if="!companies?.length" class="text-center py-20 text-muted">
+      <UIcon name="i-lucide-building-2" class="w-10 h-10 mx-auto mb-3 opacity-40" />
+      <p class="font-medium mb-1">
+        No companies yet
+      </p>
+      <p class="text-sm mb-5">
+        Add your first company to get started
       </p>
       <AddCompanyModal @added="refresh()" />
     </div>
 
-    <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+    <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
       <div
         v-for="company in companies"
         :key="company.id"
-        class="flex flex-col items-center gap-2 p-3 rounded-lg border border-default hover:border-primary transition-colors"
+        class="rounded-xl border border-default overflow-hidden hover:border-primary/60 hover:shadow-md transition-all"
       >
         <div
-          class="w-16 h-16 rounded flex items-center justify-center overflow-hidden"
+          class="h-28 flex items-center justify-center"
           :style="{ backgroundColor: company.bgColor }"
         >
           <NuxtImg
@@ -71,29 +75,33 @@ function onCompanyDeleted(_id: string) {
             :alt="company.name"
           />
         </div>
-        <div class="flex items-center gap-1.5 w-full justify-center">
-          <span
-            class="inline-block w-3 h-3 rounded-sm border border-default/50 flex-shrink-0"
-            :style="{ backgroundColor: company.bgColor }"
-            :title="company.bgColor"
-          />
-          <span class="text-sm font-medium truncate">{{ company.name }}</span>
-        </div>
-        <UButton
-          size="xs"
-          variant="ghost"
-          icon="i-lucide-monitor"
-          label="Show on Pixoo"
-          :loading="pushing === company.id"
-          class="w-full"
-          @click="showOnPixoo(company)"
-        />
-        <div class="flex justify-center">
-          <EditCompanyModal
-            :company="company"
-            @updated="onCompanyUpdated"
-            @deleted="onCompanyDeleted"
-          />
+
+        <div class="p-3 space-y-2">
+          <div class="flex items-center gap-1.5">
+            <span
+              class="inline-block w-3 h-3 rounded-sm border border-default/50 flex-shrink-0"
+              :style="{ backgroundColor: company.bgColor }"
+              :title="company.bgColor"
+            />
+            <span class="text-sm font-medium truncate">{{ company.name }}</span>
+          </div>
+
+          <div class="flex items-center gap-1 -ml-2">
+            <UButton
+              size="xs"
+              variant="ghost"
+              icon="i-lucide-monitor"
+              label="Show"
+              :loading="pushing === company.id"
+              class="flex-1 justify-start"
+              @click="showOnPixoo(company)"
+            />
+            <EditCompanyModal
+              :company="company"
+              @updated="onCompanyUpdated"
+              @deleted="onCompanyDeleted"
+            />
+          </div>
         </div>
       </div>
     </div>
