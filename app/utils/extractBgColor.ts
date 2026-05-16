@@ -1,85 +1,58 @@
-function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
-  r /= 255; g /= 255; b /= 255
-  const max = Math.max(r, g, b)
-  const min = Math.min(r, g, b)
-  const l = (max + min) / 2
-  let h = 0
-  let s = 0
-
-  if (max !== min) {
-    const d = max - min
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
-    switch (max) {
-      case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break
-      case g: h = ((b - r) / d + 2) / 6; break
-      case b: h = ((r - g) / d + 4) / 6; break
-    }
-  }
-
-  return [h * 360, s * 100, l * 100]
-}
-
-function hslToHex(h: number, s: number, l: number): string {
-  s /= 100
-  l /= 100
-  const a = s * Math.min(l, 1 - l)
-  const f = (n: number) => {
-    const k = (n + h / 30) % 12
-    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1)
-    return Math.round(255 * color).toString(16).padStart(2, '0')
-  }
-  return `#${f(0)}${f(8)}${f(4)}`
-}
-
 export async function extractBgColor(src: string): Promise<string | null> {
   return new Promise((resolve) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
 
     img.onload = () => {
-      const size = 48
+      const w = img.naturalWidth || 64
+      const h = img.naturalHeight || 64
       const canvas = document.createElement('canvas')
-      canvas.width = size
-      canvas.height = size
+      canvas.width = w
+      canvas.height = h
       const ctx = canvas.getContext('2d')
       if (!ctx) { resolve(null); return }
-      ctx.drawImage(img, 0, 0, size, size)
+      ctx.drawImage(img, 0, 0, w, h)
 
       let imageData: ImageData
       try {
-        imageData = ctx.getImageData(0, 0, size, size)
+        imageData = ctx.getImageData(0, 0, w, h)
       } catch {
         resolve(null)
         return
       }
 
       const data = imageData.data
-      const hues: number[] = []
-      let totalLuminance = 0
-      let count = 0
+      const patch = 4 // sample a 4×4 patch at each corner
 
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] < 50) continue
-        const r = data[i]
-        const g = data[i + 1]
-        const b = data[i + 2]
-        const [h, s] = rgbToHsl(r, g, b)
-        totalLuminance += 0.299 * r + 0.587 * g + 0.114 * b
-        count++
-        if (s > 25) hues.push(h)
+      // Corner top-lefts in image coordinates
+      const corners = [
+        { x: 0, y: 0 },
+        { x: w - patch, y: 0 },
+        { x: 0, y: h - patch },
+        { x: w - patch, y: h - patch },
+      ]
+
+      let rSum = 0, gSum = 0, bSum = 0, count = 0
+
+      for (const { x, y } of corners) {
+        for (let dy = 0; dy < patch; dy++) {
+          for (let dx = 0; dx < patch; dx++) {
+            const idx = ((y + dy) * w + (x + dx)) * 4
+            if (data[idx + 3] < 50) continue
+            rSum += data[idx]
+            gSum += data[idx + 1]
+            bSum += data[idx + 2]
+            count++
+          }
+        }
       }
 
-      if (count === 0) { resolve('#000000'); return }
+      if (count === 0) { resolve(null); return }
 
-      const avgLuminance = totalLuminance / count
-
-      if (hues.length > count * 0.25) {
-        hues.sort((a, b) => a - b)
-        const medianHue = hues[Math.floor(hues.length / 2)]
-        resolve(hslToHex(medianHue, 70, 12))
-      } else {
-        resolve(avgLuminance > 140 ? '#000000' : '#ffffff')
-      }
+      const r = Math.round(rSum / count).toString(16).padStart(2, '0')
+      const g = Math.round(gSum / count).toString(16).padStart(2, '0')
+      const b = Math.round(bSum / count).toString(16).padStart(2, '0')
+      resolve(`#${r}${g}${b}`)
     }
 
     img.onerror = () => resolve(null)
