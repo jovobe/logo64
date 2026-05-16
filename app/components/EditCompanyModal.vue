@@ -36,10 +36,43 @@ const previewSrc = computed(() => {
 
 const toast = useToast()
 
+const PRESET_COLORS = ['#000000', '#ffffff', '#111827', '#f3f4f6', '#374151'] as const
+const hexInput = ref(form.bgColor)
+const suggesting = ref(false)
+
+watch(() => form.bgColor, (val) => { hexInput.value = val })
+
+function applyHex() {
+  let val = hexInput.value.trim()
+  if (!val.startsWith('#')) val = '#' + val
+  if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+    form.bgColor = val.toLowerCase()
+  } else {
+    hexInput.value = form.bgColor
+  }
+}
+
+async function suggestColor() {
+  const src = previewSrc.value
+  if (!src) return
+  suggesting.value = true
+  try {
+    const color = await extractBgColor(src)
+    if (color) {
+      form.bgColor = color
+    } else {
+      toast.add({ title: 'Could not analyze logo', description: 'CORS blocks URL analysis — try uploading the file instead.', color: 'warning' })
+    }
+  } finally {
+    suggesting.value = false
+  }
+}
+
 function resetForm() {
   form.name = props.company.name
   form.logoUrl = ''
   form.bgColor = props.company.bgColor
+  hexInput.value = props.company.bgColor
   error.value = ''
   if (fileObjectUrl.value) URL.revokeObjectURL(fileObjectUrl.value)
   fileObjectUrl.value = null
@@ -134,9 +167,44 @@ watch(open, (val) => { if (!val) resetForm() })
         </UFormField>
 
         <UFormField label="Background color">
-          <div class="flex items-center gap-2">
-            <input v-model="form.bgColor" type="color" class="h-8 w-12 cursor-pointer rounded border" />
-            <span class="text-sm text-muted font-mono">{{ form.bgColor }}</span>
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <input
+                v-model="form.bgColor"
+                type="color"
+                class="h-8 w-10 cursor-pointer rounded border border-default p-0.5 bg-transparent flex-shrink-0"
+              />
+              <UInput
+                v-model="hexInput"
+                placeholder="#000000"
+                maxlength="7"
+                class="flex-1 font-mono"
+                @blur="applyHex"
+                @keydown.enter.prevent="applyHex"
+              />
+              <UTooltip text="Suggest color from logo">
+                <UButton
+                  size="xs"
+                  variant="ghost"
+                  icon="i-lucide-sparkles"
+                  :loading="suggesting"
+                  aria-label="Suggest color from logo"
+                  @click="suggestColor"
+                />
+              </UTooltip>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                v-for="color in PRESET_COLORS"
+                :key="color"
+                type="button"
+                class="w-6 h-6 rounded-sm border border-default/40 transition-all ring-offset-background"
+                :class="form.bgColor === color ? 'ring-2 ring-primary ring-offset-1' : 'hover:ring-1 hover:ring-default/60 ring-offset-1'"
+                :style="{ backgroundColor: color }"
+                :title="color"
+                @click="form.bgColor = color"
+              />
+            </div>
           </div>
         </UFormField>
 
