@@ -146,7 +146,7 @@ watch(open, (val) => { if (!val) resetForm() })
         </UFormField>
 
         <div>
-          <UButtonGroup class="w-full mb-3">
+          <div class="flex w-full mb-3">
             <UButton
               label="URL"
               :variant="activeTab === 'url' ? 'solid' : 'outline'"
@@ -161,7 +161,7 @@ watch(open, (val) => { if (!val) resetForm() })
               class="flex-1"
               @click="activeTab = 'upload'"
             />
-          </UButtonGroup>
+          </div>
 
           <UFormField v-if="activeTab === 'url'" label="Logo URL" required>
             <UInput v-model="form.logoUrl" placeholder="https://example.com/logo.png" class="w-full" />

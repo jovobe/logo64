@@ -214,7 +214,7 @@ watch(open, (val) => { if (!val) resetForm() })
           <p class="text-sm font-medium mb-2">
             Replace logo <span class="text-muted font-normal">(optional — leave blank to keep existing)</span>
           </p>
-          <UButtonGroup class="w-full mb-3">
+          <div class="flex w-full mb-3">
             <UButton
               label="URL"
               :variant="activeTab === 'url' ? 'solid' : 'outline'"
@@ -229,7 +229,7 @@ watch(open, (val) => { if (!val) resetForm() })
               class="flex-1"
               @click="activeTab = 'upload'"
             />
-          </UButtonGroup>
+          </div>
 
           <UFormField v-if="activeTab === 'url'" label="Logo URL">
             <UInput v-model="form.logoUrl" placeholder="https://example.com/logo.png" class="w-full" />
