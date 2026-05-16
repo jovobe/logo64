@@ -1,64 +1,67 @@
-# Nuxt Starter Template
+# pixoo-v2
 
-[![Nuxt UI](https://img.shields.io/badge/Made%20with-Nuxt%20UI-00DC82?logo=nuxt&labelColor=020420)](https://ui.nuxt.com)
+Web UI for controlling the [Pixoo64](https://www.divoom.com/products/pixoo-64) pixel display. Manage a library of company logos and push them to the device over your local network.
 
-Use this template to get started with [Nuxt UI](https://ui.nuxt.com) quickly.
+## Features
 
-- [Live demo](https://starter-template.nuxt.dev/)
-- [Documentation](https://ui.nuxt.com/docs/getting-started/installation/nuxt)
+- Upload and manage company logos
+- Automatically converts images to the 64×64 pixel format the Pixoo64 expects
+- Push any logo to the display with one click
+- Clear the display
 
-<a href="https://starter-template.nuxt.dev/" target="_blank">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png">
-    <img alt="Nuxt Starter Template" src="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png" width="830" height="466">
-  </picture>
-</a>
+## Requirements
 
-> The starter template for Vue is on https://github.com/nuxt-ui-templates/starter-vue.
+- A Pixoo64 device on your local network
+- [Bun](https://bun.sh) (for local development)
+- Docker (for deployment)
 
-## Quick Start
+## Development
 
-```bash [Terminal]
-npm create nuxt@latest -- -t ui
-```
-
-## Deploy your own
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-name=starter&repository-url=https%3A%2F%2Fgithub.com%2Fnuxt-ui-templates%2Fstarter&demo-image=https%3A%2F%2Fui.nuxt.com%2Fassets%2Ftemplates%2Fnuxt%2Fstarter-dark.png&demo-url=https%3A%2F%2Fstarter-template.nuxt.dev%2F&demo-title=Nuxt%20Starter%20Template&demo-description=A%20minimal%20template%20to%20get%20started%20with%20Nuxt%20UI.)
-
-## Setup
-
-Make sure to install the dependencies:
+Install dependencies:
 
 ```bash
-pnpm install
+bun install
 ```
 
-## Development Server
+Copy the environment file and set your device's IP:
+
+```bash
+cp .env.example .env
+```
+
+```env
+PIXOO_IP=192.168.1.x
+```
 
 Start the development server on `http://localhost:3000`:
 
 ```bash
-pnpm dev
+bun dev
 ```
 
-## Production
-
-Build the application for production:
+Run tests:
 
 ```bash
-pnpm build
+bun test
 ```
 
-Locally preview production build:
+## Deployment
+
+The app is packaged as a Docker image and deployed via Docker Compose.
+
+### Build and push
 
 ```bash
-pnpm preview
+docker buildx build --platform linux/amd64 -t ghcr.io/jovobe/pixoo-v2:latest . --push
 ```
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+### Run on the Docker host
 
-## Renovate integration
+Copy `docker-compose.yml` and `.env.example` from the repo root to your host, then:
 
-Install [Renovate GitHub app](https://github.com/apps/renovate/installations/select_target) on your repository and you are good to go.
+```bash
+cp .env.example .env   # set PIXOO_IP
+docker compose up -d
+```
+
+Company data and logos are stored in a named Docker volume (`pixoo-data`) mounted at `/app/data`.
