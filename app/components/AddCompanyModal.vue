@@ -6,12 +6,17 @@ const loading = ref(false)
 const error = ref('')
 const activeTab = ref<'url' | 'upload'>('url')
 const selectedFile = ref<File | null>(null)
+const fileObjectUrl = ref<string | null>(null)
 
 const form = reactive({
   name: '',
   logoUrl: '',
   bgColor: '#000000',
 })
+
+const previewSrc = computed(() =>
+  activeTab.value === 'url' ? (form.logoUrl.trim() || null) : fileObjectUrl.value,
+)
 
 const toast = useToast()
 
@@ -20,12 +25,17 @@ function resetForm() {
   form.logoUrl = ''
   form.bgColor = '#000000'
   error.value = ''
+  if (fileObjectUrl.value) URL.revokeObjectURL(fileObjectUrl.value)
+  fileObjectUrl.value = null
   selectedFile.value = null
   activeTab.value = 'url'
 }
 
 function onFileChange(event: Event) {
-  selectedFile.value = (event.target as HTMLInputElement).files?.[0] ?? null
+  if (fileObjectUrl.value) URL.revokeObjectURL(fileObjectUrl.value)
+  const file = (event.target as HTMLInputElement).files?.[0] ?? null
+  selectedFile.value = file
+  fileObjectUrl.value = file ? URL.createObjectURL(file) : null
 }
 
 async function submit() {
@@ -143,6 +153,8 @@ watch(open, (val) => { if (!val) resetForm() })
             <span class="text-sm text-muted font-mono">{{ form.bgColor }}</span>
           </div>
         </UFormField>
+
+        <PixooPreview :logo-src="previewSrc" :bg-color="form.bgColor" />
 
         <UAlert v-if="error" color="error" :description="error" />
       </div>

@@ -71,7 +71,14 @@ function onCompanyDeleted(_id: string) {
             :alt="company.name"
           />
         </div>
-        <span class="text-sm font-medium text-center truncate w-full text-center">{{ company.name }}</span>
+        <div class="flex items-center gap-1.5 w-full justify-center">
+          <span
+            class="inline-block w-3 h-3 rounded-sm border border-default/50 flex-shrink-0"
+            :style="{ backgroundColor: company.bgColor }"
+            :title="company.bgColor"
+          />
+          <span class="text-sm font-medium truncate">{{ company.name }}</span>
+        </div>
         <UButton
           size="xs"
           variant="ghost"

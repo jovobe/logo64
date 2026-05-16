@@ -18,11 +18,20 @@ const confirmDelete = ref(false)
 const error = ref('')
 const activeTab = ref<'url' | 'upload'>('url')
 const selectedFile = ref<File | null>(null)
+const fileObjectUrl = ref<string | null>(null)
 
 const form = reactive({
   name: props.company.name,
   logoUrl: '',
   bgColor: props.company.bgColor,
+})
+
+const existingThumbnailSrc = `/api/companies/${props.company.id}/thumbnail`
+
+const previewSrc = computed(() => {
+  if (activeTab.value === 'upload' && fileObjectUrl.value) return fileObjectUrl.value
+  if (activeTab.value === 'url' && form.logoUrl.trim()) return form.logoUrl.trim()
+  return existingThumbnailSrc
 })
 
 const toast = useToast()
@@ -32,13 +41,18 @@ function resetForm() {
   form.logoUrl = ''
   form.bgColor = props.company.bgColor
   error.value = ''
+  if (fileObjectUrl.value) URL.revokeObjectURL(fileObjectUrl.value)
+  fileObjectUrl.value = null
   selectedFile.value = null
   activeTab.value = 'url'
   confirmDelete.value = false
 }
 
 function onFileChange(event: Event) {
-  selectedFile.value = (event.target as HTMLInputElement).files?.[0] ?? null
+  if (fileObjectUrl.value) URL.revokeObjectURL(fileObjectUrl.value)
+  const file = (event.target as HTMLInputElement).files?.[0] ?? null
+  selectedFile.value = file
+  fileObjectUrl.value = file ? URL.createObjectURL(file) : null
 }
 
 async function submit() {
@@ -125,6 +139,8 @@ watch(open, (val) => { if (!val) resetForm() })
             <span class="text-sm text-muted font-mono">{{ form.bgColor }}</span>
           </div>
         </UFormField>
+
+        <PixooPreview :logo-src="previewSrc" :bg-color="form.bgColor" />
 
         <div>
           <p class="text-sm font-medium mb-2">
