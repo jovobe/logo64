@@ -73,3 +73,56 @@ describe('pixooClient.clearDisplay', () => {
     await expect(pixooClient.clearDisplay()).rejects.toThrow('ECONNREFUSED')
   })
 })
+
+describe('pixooClient.showLogo', () => {
+  const savedIp = process.env.PIXOO_IP
+  const HEX = '000000'.repeat(4096)
+  const B64 = Buffer.from(HEX, 'hex').toString('base64')
+
+  beforeEach(() => {
+    mockFetch.mockReset()
+    delete process.env.PIXOO_IP
+  })
+
+  afterEach(() => {
+    if (savedIp !== undefined) process.env.PIXOO_IP = savedIp
+    else delete process.env.PIXOO_IP
+  })
+
+  it('resets the GIF cache before sending', async () => {
+    mockFetch.mockResolvedValue(mockResponse({ ReturnCode: 0, ReturnMessage: '' }))
+    await pixooClient.showLogo(HEX)
+    const firstCall = JSON.parse((mockFetch.mock.calls[0][1] as { body: string }).body)
+    expect(firstCall.Command).toBe('Draw/ResetHttpGifId')
+  })
+
+  it('sends Draw/SendHttpGif with base64 RGB data as the second call', async () => {
+    mockFetch.mockResolvedValue(mockResponse({ ReturnCode: 0, ReturnMessage: '' }))
+    await pixooClient.showLogo(HEX)
+    const secondCall = JSON.parse((mockFetch.mock.calls[1][1] as { body: string }).body)
+    expect(secondCall).toMatchObject({
+      Command: 'Draw/SendHttpGif',
+      PicNum: 1,
+      PicWidth: 64,
+      PicOffset: 0,
+      PicData: B64,
+    })
+  })
+
+  it('resolves with the device response when ReturnCode is 0', async () => {
+    mockFetch.mockResolvedValue(mockResponse({ ReturnCode: 0, ReturnMessage: '' }))
+    await expect(pixooClient.showLogo(HEX)).resolves.toMatchObject({ ReturnCode: 0 })
+  })
+
+  it('throws when the reset call returns a non-zero ReturnCode', async () => {
+    mockFetch.mockResolvedValue(mockResponse({ ReturnCode: 2, ReturnMessage: 'Reset error' }))
+    await expect(pixooClient.showLogo(HEX)).rejects.toThrow('Reset error')
+  })
+
+  it('throws when the SendHttpGif call returns a non-zero ReturnCode', async () => {
+    mockFetch
+      .mockResolvedValueOnce(mockResponse({ ReturnCode: 0, ReturnMessage: '' }))
+      .mockResolvedValueOnce(mockResponse({ ReturnCode: 2, ReturnMessage: 'Draw error' }))
+    await expect(pixooClient.showLogo(HEX)).rejects.toThrow('Draw error')
+  })
+})

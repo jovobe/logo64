@@ -9,6 +9,23 @@ interface Company {
 }
 
 const { data: companies, refresh } = await useFetch<Company[]>('/api/companies')
+const toast = useToast()
+const pushing = ref<string | null>(null)
+
+async function showOnPixoo(company: Company) {
+  pushing.value = company.id
+  try {
+    await $fetch('/api/pixoo/show', { method: 'POST', body: { companyId: company.id } })
+    toast.add({ title: `${company.name} sent to Pixoo`, color: 'success' })
+  } catch (err: unknown) {
+    const msg = (err as { data?: { message?: string } })?.data?.message
+      || (err as { message?: string })?.message
+      || 'Failed to push to Pixoo'
+    toast.add({ title: msg, color: 'error' })
+  } finally {
+    pushing.value = null
+  }
+}
 </script>
 
 <template>
@@ -47,6 +64,15 @@ const { data: companies, refresh } = await useFetch<Company[]>('/api/companies')
           />
         </div>
         <span class="text-sm font-medium text-center truncate w-full text-center">{{ company.name }}</span>
+        <UButton
+          size="xs"
+          variant="ghost"
+          icon="i-lucide-monitor"
+          label="Show on Pixoo"
+          :loading="pushing === company.id"
+          class="w-full"
+          @click="showOnPixoo(company)"
+        />
       </div>
     </div>
   </UContainer>
