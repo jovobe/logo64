@@ -52,7 +52,7 @@ The app is packaged as a Docker image and deployed via Docker Compose.
 ### Build and push
 
 ```bash
-docker buildx build --platform linux/amd64 -t ghcr.io/jovobe/pixoo-v2:latest . --push
+docker buildx build --platform linux/amd64 -t ghcr.io/jovobe/pixoo-logo:latest . --push
 ```
 
 ### Run on the Docker host
