@@ -26,6 +26,14 @@ async function showOnPixoo(company: Company) {
     pushing.value = null
   }
 }
+
+function onCompanyUpdated(_updated: Company) {
+  refresh()
+}
+
+function onCompanyDeleted(_id: string) {
+  refresh()
+}
 </script>
 
 <template>
@@ -73,6 +81,13 @@ async function showOnPixoo(company: Company) {
           class="w-full"
           @click="showOnPixoo(company)"
         />
+        <div class="flex justify-center">
+          <EditCompanyModal
+            :company="company"
+            @updated="onCompanyUpdated"
+            @deleted="onCompanyDeleted"
+          />
+        </div>
       </div>
     </div>
   </UContainer>

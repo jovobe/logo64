@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
@@ -17,6 +17,13 @@ type CreateInput = {
   bgColor?: string
   thumbnail: Buffer
   pixooHex: string
+}
+
+type UpdateInput = {
+  name?: string
+  bgColor?: string
+  thumbnail?: Buffer
+  pixooHex?: string
 }
 
 export function createCompanyStore(dataDir: string) {
@@ -72,5 +79,46 @@ export function createCompanyStore(dataDir: string) {
     return record
   }
 
-  return { getAll, findById, create }
+  async function update(id: string, input: UpdateInput): Promise<CompanyRecord | null> {
+    const all = readAll()
+    const idx = all.findIndex(c => c.id === id)
+    if (idx === -1) return null
+
+    const existing = all[idx]!
+    const now = new Date().toISOString()
+
+    if (input.thumbnail && input.pixooHex) {
+      writeFileSync(existing.logoPath, input.thumbnail)
+      writeFileSync(existing.logoPath.replace(/\.png$/, '.hex'), input.pixooHex, 'utf-8')
+    }
+
+    const updated: CompanyRecord = {
+      ...existing,
+      name: input.name ?? existing.name,
+      bgColor: input.bgColor ?? existing.bgColor,
+      pixooHex: input.pixooHex ?? existing.pixooHex,
+      updatedAt: now,
+    }
+
+    all[idx] = updated
+    writeAll(all)
+    return updated
+  }
+
+  async function remove(id: string): Promise<boolean> {
+    const all = readAll()
+    const idx = all.findIndex(c => c.id === id)
+    if (idx === -1) return false
+
+    const record = all[idx]!
+    const hexPath = record.logoPath.replace(/\.png$/, '.hex')
+    if (existsSync(record.logoPath)) unlinkSync(record.logoPath)
+    if (existsSync(hexPath)) unlinkSync(hexPath)
+
+    all.splice(idx, 1)
+    writeAll(all)
+    return true
+  }
+
+  return { getAll, findById, create, update, remove }
 }
