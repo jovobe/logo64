@@ -46,6 +46,33 @@ describe('CompanyStore.create', () => {
     expect(all[0].id).toBe(record.id)
   })
 
+  it('persists the border on create', async () => {
+    const record = await store.create({
+      name: 'Acme',
+      bgColor: '#000000',
+      thumbnail: Buffer.from('fake-png'),
+      pixooHex: '00'.repeat(12288),
+      original: Buffer.from('orig'),
+      border: 12,
+    })
+
+    expect(record.border).toBe(12)
+    const all = await store.getAll()
+    expect(all[0]!.border).toBe(12)
+  })
+
+  it('defaults the border to 0 when not provided', async () => {
+    const record = await store.create({
+      name: 'Acme',
+      bgColor: '#000000',
+      thumbnail: Buffer.from('fake-png'),
+      pixooHex: '00'.repeat(12288),
+      original: Buffer.from('orig'),
+    })
+
+    expect(record.border).toBe(0)
+  })
+
   it('persists the original upload to disk and records its path', async () => {
     const original = Buffer.from('raw-svg-bytes')
     const record = await store.create({

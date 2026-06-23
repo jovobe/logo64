@@ -57,6 +57,35 @@ describe('LogoPipeline', () => {
     expect(b).toBe(0x00)
   })
 
+  it('border fills the outer ring with the background color and keeps the logo centered', async () => {
+    const input = await makePng(64, 64, 255, 0, 0) // solid red, fills the panel without a border
+    const { thumbnail, pixooHex } = await logoPipeline(input, '#0000ff', 8)
+    const raw = await sharp(thumbnail).raw().toBuffer()
+
+    const pixel = (row: number, col: number) => [raw[(row * 64 + col) * 3], raw[(row * 64 + col) * 3 + 1], raw[(row * 64 + col) * 3 + 2]]
+
+    // outermost ring and anywhere inside the 8px border is background blue
+    expect(pixel(0, 0)).toEqual([0x00, 0x00, 0xff])
+    expect(pixel(4, 4)).toEqual([0x00, 0x00, 0xff])
+    // the centre still shows the (shrunk) red logo
+    expect(pixel(32, 32)).toEqual([0xff, 0x00, 0x00])
+
+    expect(pixooHex).toHaveLength(24576)
+  })
+
+  it('border composes with letterboxing for a wide logo', async () => {
+    const input = await makePng(64, 16, 255, 0, 0) // wide red
+    const { thumbnail } = await logoPipeline(input, '#0000ff', 8)
+    const raw = await sharp(thumbnail).raw().toBuffer()
+    const pixel = (row: number, col: number) => [raw[(row * 64 + col) * 3], raw[(row * 64 + col) * 3 + 1], raw[(row * 64 + col) * 3 + 2]]
+
+    // rect for (64x16, border 8) is { x:8, y:26, w:48, h:12 }: red band rows 26..37, cols 8..55
+    expect(pixel(0, 0)).toEqual([0x00, 0x00, 0xff]) // corner = bg
+    expect(pixel(20, 30)).toEqual([0x00, 0x00, 0xff]) // above the band (letterbox) = bg
+    expect(pixel(32, 2)).toEqual([0x00, 0x00, 0xff]) // left border = bg
+    expect(pixel(32, 32)).toEqual([0xff, 0x00, 0x00]) // inside the band = red
+  })
+
   it('pixooHex is exactly 24576 characters', async () => {
     const input = await makePng(32, 32, 128, 128, 128)
     const { pixooHex } = await logoPipeline(input, '#000000')

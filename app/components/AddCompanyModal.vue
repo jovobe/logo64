@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { MAX_BORDER } from '../utils/letterboxRect'
+
 const emit = defineEmits<{ added: [] }>()
 
 const open = ref(false)
@@ -12,6 +14,7 @@ const form = reactive({
   name: '',
   logoUrl: '',
   bgColor: '#000000',
+  border: 0,
 })
 
 const previewSrc = computed(() =>
@@ -56,6 +59,7 @@ function resetForm() {
   form.name = ''
   form.logoUrl = ''
   form.bgColor = '#000000'
+  form.border = 0
   hexInput.value = '#000000'
   error.value = ''
   if (fileObjectUrl.value) URL.revokeObjectURL(fileObjectUrl.value)
@@ -84,7 +88,7 @@ async function submit() {
     try {
       await $fetch('/api/companies', {
         method: 'POST',
-        body: { name: form.name, logoUrl: form.logoUrl, bgColor: form.bgColor },
+        body: { name: form.name, logoUrl: form.logoUrl, bgColor: form.bgColor, border: form.border },
       })
       toast.add({ title: 'Company added', color: 'success' })
       open.value = false
@@ -112,6 +116,7 @@ async function submit() {
       const formData = new FormData()
       formData.append('name', form.name)
       formData.append('bgColor', form.bgColor)
+      formData.append('border', String(form.border))
       formData.append('logo', selectedFile.value)
 
       await $fetch('/api/companies', {
@@ -218,6 +223,18 @@ watch(open, (val) => { if (!val) resetForm() })
               />
             </div>
           </div>
+        </UFormField>
+
+        <UFormField label="Border" :hint="`0–${MAX_BORDER} px`">
+          <UInput
+            v-model.number="form.border"
+            type="number"
+            :min="0"
+            :max="MAX_BORDER"
+            :step="1"
+            class="w-full"
+          />
+          <p class="mt-1 text-xs text-muted">Transparent margin (filled with the background color) around the logo.</p>
         </UFormField>
 
         <PixooPreview :logo-src="previewSrc" :bg-color="form.bgColor" />

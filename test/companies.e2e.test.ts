@@ -17,6 +17,7 @@ afterAll(() => {
 interface Company {
   id: string
   bgColor: string
+  border: number
   pixooHex: string
 }
 
@@ -24,6 +25,13 @@ async function widePng(): Promise<Buffer> {
   // 64x16 solid red: when contained on a 64x64 panel it is letterboxed,
   // so the corners are background color, not part of the logo.
   return sharp({ create: { width: 64, height: 16, channels: 3, background: { r: 255, g: 0, b: 0 } } })
+    .png()
+    .toBuffer()
+}
+
+async function squareRedPng(): Promise<Buffer> {
+  // 64x64 solid red: fills the whole panel when there is no border.
+  return sharp({ create: { width: 64, height: 64, channels: 3, background: { r: 255, g: 0, b: 0 } } })
     .png()
     .toBuffer()
 }
@@ -51,5 +59,30 @@ describe('companies API (e2e)', async () => {
     // If it read the baked thumbnail, the corner would stay black.
     expect(updated.bgColor).toBe('#00ff00')
     expect(updated.pixooHex.slice(0, 6)).toBe('00ff00')
+  })
+
+  it('bakes a multipart border into the device output and persists it', async () => {
+    const form = new FormData()
+    form.append('name', 'Bordered')
+    form.append('bgColor', '#000000')
+    form.append('border', '8')
+    form.append('logo', new Blob([await squareRedPng()], { type: 'image/png' }), 'logo.png')
+
+    const created = await $fetch<Company>('/api/companies', { method: 'POST', body: form })
+
+    expect(created.border).toBe(8)
+    // 8px black border around a shrunk red square: corner is bg, centre is red.
+    expect(created.pixooHex.slice(0, 6)).toBe('000000')
+    const centre = (32 * 64 + 32) * 6
+    expect(created.pixooHex.slice(centre, centre + 6)).toBe('ff0000')
+  })
+
+  it('clamps an out-of-range border on create (JSON body)', async () => {
+    const created = await $fetch<Company>('/api/companies', {
+      method: 'POST',
+      body: { name: 'Clamped', bgColor: '#000000', border: 999, logoUrl: 'https://placehold.co/64x64/00ff00/00ff00.png' },
+    })
+
+    expect(created.border).toBe(24)
   })
 })

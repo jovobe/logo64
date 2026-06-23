@@ -6,6 +6,7 @@ export interface CompanyRecord {
   id: string
   name: string
   bgColor: string
+  border: number
   logoPath: string
   originalPath: string
   pixooHex: string
@@ -16,6 +17,7 @@ export interface CompanyRecord {
 type CreateInput = {
   name: string
   bgColor?: string
+  border?: number
   thumbnail: Buffer
   pixooHex: string
   original: Buffer
@@ -71,6 +73,7 @@ export function createCompanyStore(dataDir: string) {
       id,
       name: input.name,
       bgColor: input.bgColor ?? '#000000',
+      border: input.border ?? 0,
       logoPath: pngPath,
       originalPath,
       pixooHex: input.pixooHex,

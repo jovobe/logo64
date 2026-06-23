@@ -1,4 +1,5 @@
 import sharp from 'sharp'
+import { computeLetterboxRect } from '../../app/utils/letterboxRect'
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const clean = hex.replace('#', '')
@@ -12,12 +13,22 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } {
 export async function logoPipeline(
   image: Buffer,
   bgColor: string,
+  border = 0,
 ): Promise<{ thumbnail: Buffer; pixooHex: string }> {
   const bg = hexToRgb(bgColor)
 
-  const raw = await sharp(image)
-    .resize(64, 64, { fit: 'contain', background: { ...bg, alpha: 1 } })
-    .flatten({ background: bg })
+  // Position the logo with the same geometry the canvas preview uses, so the
+  // device output and the preview can never drift apart.
+  const meta = await sharp(image).metadata()
+  const rect = computeLetterboxRect(meta.width ?? 64, meta.height ?? 64, 64, border)
+
+  const resized = await sharp(image)
+    .resize(rect.width, rect.height, { fit: 'fill' })
+    .toBuffer()
+
+  const raw = await sharp({ create: { width: 64, height: 64, channels: 3, background: bg } })
+    .composite([{ input: resized, left: rect.x, top: rect.y }])
+    .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true })
 
