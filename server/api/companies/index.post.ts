@@ -63,6 +63,7 @@ export default defineEventHandler(async (event) => {
     bgColor: bgColor ?? '#000000',
     thumbnail,
     pixooHex,
+    original: imageBuffer,
   })
 
   return record

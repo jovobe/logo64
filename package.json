@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.15.2",
+    "@nuxt/test-utils": "^4.0.3",
     "eslint": "^10.3.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.6",

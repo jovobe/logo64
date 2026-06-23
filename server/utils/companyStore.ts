@@ -7,6 +7,7 @@ export interface CompanyRecord {
   name: string
   bgColor: string
   logoPath: string
+  originalPath: string
   pixooHex: string
   createdAt: string
   updatedAt: string
@@ -17,6 +18,7 @@ type CreateInput = {
   bgColor?: string
   thumbnail: Buffer
   pixooHex: string
+  original: Buffer
 }
 
 type UpdateInput = {
@@ -24,6 +26,7 @@ type UpdateInput = {
   bgColor?: string
   thumbnail?: Buffer
   pixooHex?: string
+  original?: Buffer
 }
 
 export function createCompanyStore(dataDir: string) {
@@ -58,15 +61,18 @@ export function createCompanyStore(dataDir: string) {
     const now = new Date().toISOString()
     const pngPath = join(logosDir, `${id}.png`)
     const hexPath = join(logosDir, `${id}.hex`)
+    const originalPath = join(logosDir, `${id}.orig`)
 
     writeFileSync(pngPath, input.thumbnail)
     writeFileSync(hexPath, input.pixooHex, 'utf-8')
+    writeFileSync(originalPath, input.original)
 
     const record: CompanyRecord = {
       id,
       name: input.name,
       bgColor: input.bgColor ?? '#000000',
       logoPath: pngPath,
+      originalPath,
       pixooHex: input.pixooHex,
       createdAt: now,
       updatedAt: now,
@@ -92,11 +98,18 @@ export function createCompanyStore(dataDir: string) {
       writeFileSync(existing.logoPath.replace(/\.png$/, '.hex'), input.pixooHex, 'utf-8')
     }
 
+    let originalPath = existing.originalPath
+    if (input.original) {
+      originalPath = existing.originalPath ?? existing.logoPath.replace(/\.png$/, '.orig')
+      writeFileSync(originalPath, input.original)
+    }
+
     const updated: CompanyRecord = {
       ...existing,
       name: input.name ?? existing.name,
       bgColor: input.bgColor ?? existing.bgColor,
       pixooHex: input.pixooHex ?? existing.pixooHex,
+      originalPath,
       updatedAt: now,
     }
 
@@ -112,8 +125,10 @@ export function createCompanyStore(dataDir: string) {
 
     const record = all[idx]!
     const hexPath = record.logoPath.replace(/\.png$/, '.hex')
+    const originalPath = record.originalPath ?? record.logoPath.replace(/\.png$/, '.orig')
     if (existsSync(record.logoPath)) unlinkSync(record.logoPath)
     if (existsSync(hexPath)) unlinkSync(hexPath)
+    if (existsSync(originalPath)) unlinkSync(originalPath)
 
     all.splice(idx, 1)
     writeAll(all)

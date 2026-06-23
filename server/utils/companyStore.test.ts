@@ -31,6 +31,7 @@ describe('CompanyStore.create', () => {
       bgColor: '#ff0000',
       thumbnail,
       pixooHex: 'ff'.repeat(12288),
+      original: Buffer.from('raw-upload'),
     })
 
     expect(record.id).toBeTruthy()
@@ -44,6 +45,21 @@ describe('CompanyStore.create', () => {
     expect(all).toHaveLength(1)
     expect(all[0].id).toBe(record.id)
   })
+
+  it('persists the original upload to disk and records its path', async () => {
+    const original = Buffer.from('raw-svg-bytes')
+    const record = await store.create({
+      name: 'Acme',
+      bgColor: '#000000',
+      thumbnail: Buffer.from('fake-png'),
+      pixooHex: '00'.repeat(12288),
+      original,
+    })
+
+    expect(record.originalPath).toBeTruthy()
+    const { readFileSync } = await import('node:fs')
+    expect(readFileSync(record.originalPath)).toEqual(original)
+  })
 })
 
 describe('CompanyStore.update', () => {
@@ -53,6 +69,7 @@ describe('CompanyStore.update', () => {
       bgColor: '#000000',
       thumbnail: Buffer.from('old-png'),
       pixooHex: '00'.repeat(12288),
+      original: Buffer.from('old-orig'),
     })
 
     const newThumbnail = Buffer.from('new-png')
@@ -66,6 +83,64 @@ describe('CompanyStore.update', () => {
     expect(readFileSync(updated!.logoPath.replace(/\.png$/, '.hex'), 'utf-8')).toBe(newPixooHex)
   })
 
+  it('overwrites the stored original when a new logo is provided', async () => {
+    const created = await store.create({
+      name: 'Acme',
+      bgColor: '#000000',
+      thumbnail: Buffer.from('old-png'),
+      pixooHex: '00'.repeat(12288),
+      original: Buffer.from('old-orig'),
+    })
+
+    const newOriginal = Buffer.from('new-orig')
+    const updated = await store.update(created.id, {
+      thumbnail: Buffer.from('new-png'),
+      pixooHex: 'ff'.repeat(12288),
+      original: newOriginal,
+    })
+
+    const { readFileSync } = await import('node:fs')
+    expect(readFileSync(updated!.originalPath)).toEqual(newOriginal)
+  })
+
+  it('leaves the stored original untouched when no new logo is provided', async () => {
+    const original = Buffer.from('keep-orig')
+    const created = await store.create({
+      name: 'Acme',
+      bgColor: '#000000',
+      thumbnail: Buffer.from('png'),
+      pixooHex: '00'.repeat(12288),
+      original,
+    })
+
+    await store.update(created.id, { name: 'Renamed' })
+
+    const { readFileSync } = await import('node:fs')
+    expect(readFileSync(created.originalPath)).toEqual(original)
+  })
+
+  it('does not fabricate an originalPath when a legacy record is updated without a new logo', async () => {
+    // Seed a pre-feature record that has no originalPath / .orig file.
+    const { writeFileSync, mkdirSync } = await import('node:fs')
+    mkdirSync(join(tmpDir, 'logos'), { recursive: true })
+    const legacy = {
+      id: 'legacy-1',
+      name: 'Old',
+      bgColor: '#000000',
+      logoPath: join(tmpDir, 'logos', 'legacy-1.png'),
+      pixooHex: '00'.repeat(12288),
+      createdAt: 't',
+      updatedAt: 't'
+    }
+    writeFileSync(join(tmpDir, 'companies.json'), JSON.stringify([legacy]))
+
+    const updated = await store.update('legacy-1', { bgColor: '#ff8800' })
+
+    // Must stay absent — a fabricated path would point at a non-existent .orig
+    // and break the next reprocess.
+    expect(updated!.originalPath).toBeUndefined()
+  })
+
   it('returns null for an unknown id', async () => {
     const result = await store.update('no-such-id', { name: 'X' })
     expect(result).toBeNull()
@@ -77,6 +152,7 @@ describe('CompanyStore.update', () => {
       bgColor: '#000000',
       thumbnail: Buffer.from('fake-png'),
       pixooHex: '00'.repeat(12288),
+      original: Buffer.from('orig'),
     })
     const originalLogoPath = created.logoPath
     const originalPixooHex = created.pixooHex
@@ -99,8 +175,9 @@ describe('CompanyStore.remove', () => {
       bgColor: '#000000',
       thumbnail: Buffer.from('fake-png'),
       pixooHex: '00'.repeat(12288),
+      original: Buffer.from('orig'),
     })
-    const { logoPath } = created
+    const { logoPath, originalPath } = created
     const hexPath = logoPath.replace(/\.png$/, '.hex')
 
     const result = await store.remove(created.id)
@@ -111,6 +188,7 @@ describe('CompanyStore.remove', () => {
     const { existsSync } = await import('node:fs')
     expect(existsSync(logoPath)).toBe(false)
     expect(existsSync(hexPath)).toBe(false)
+    expect(existsSync(originalPath)).toBe(false)
   })
 
   it('returns false for an unknown id', async () => {
@@ -126,6 +204,7 @@ describe('CompanyStore.findById', () => {
       bgColor: '#000000',
       thumbnail,
       pixooHex: '00'.repeat(12288),
+      original: Buffer.from('orig'),
     })
 
     const found = await store.findById(created.id)

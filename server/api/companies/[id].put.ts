@@ -53,7 +53,7 @@ export default defineEventHandler(async (event) => {
   const bgColorChanged = bgColor !== undefined && bgColor !== existing.bgColor
 
   if (logoChanged || bgColorChanged) {
-    const sourceImage = newImageBuffer ?? (await import('node:fs').then(fs => fs.readFileSync(existing.logoPath)))
+    const sourceImage = newImageBuffer ?? (await import('node:fs').then(fs => fs.readFileSync(existing.originalPath ?? existing.logoPath)))
     const effectiveBgColor = bgColor ?? existing.bgColor
     try {
       ;({ thumbnail, pixooHex } = await logoPipeline(sourceImage, effectiveBgColor))
@@ -70,6 +70,7 @@ export default defineEventHandler(async (event) => {
     bgColor,
     thumbnail,
     pixooHex,
+    original: newImageBuffer,
   })
 
   return updated
