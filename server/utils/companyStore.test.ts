@@ -168,6 +168,23 @@ describe('CompanyStore.update', () => {
     expect(updated!.originalPath).toBeUndefined()
   })
 
+  it('persists a changed border on update', async () => {
+    const created = await store.create({
+      name: 'Acme',
+      bgColor: '#000000',
+      border: 0,
+      thumbnail: Buffer.from('png'),
+      pixooHex: '00'.repeat(12288),
+      original: Buffer.from('orig'),
+    })
+
+    const updated = await store.update(created.id, { border: 8 })
+
+    expect(updated!.border).toBe(8)
+    const all = await store.getAll()
+    expect(all.find(c => c.id === created.id)!.border).toBe(8)
+  })
+
   it('returns null for an unknown id', async () => {
     const result = await store.update('no-such-id', { name: 'X' })
     expect(result).toBeNull()

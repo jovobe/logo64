@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { MAX_BORDER } from '../utils/letterboxRect'
+
 interface Company {
   id: string
   name: string
   bgColor: string
+  border: number
   logoPath: string
   createdAt: string
   updatedAt: string
@@ -24,6 +27,7 @@ const form = reactive({
   name: props.company.name,
   logoUrl: '',
   bgColor: props.company.bgColor,
+  border: props.company.border ?? 0,
 })
 
 const existingThumbnailSrc = `/api/companies/${props.company.id}/thumbnail`
@@ -72,6 +76,7 @@ function resetForm() {
   form.name = props.company.name
   form.logoUrl = ''
   form.bgColor = props.company.bgColor
+  form.border = props.company.border ?? 0
   hexInput.value = props.company.bgColor
   error.value = ''
   if (fileObjectUrl.value) URL.revokeObjectURL(fileObjectUrl.value)
@@ -106,6 +111,7 @@ async function submit() {
       const formData = new FormData()
       formData.append('name', form.name)
       formData.append('bgColor', form.bgColor)
+      formData.append('border', String(form.border))
       formData.append('logo', selectedFile.value!)
       result = await $fetch<Company>(`/api/companies/${props.company.id}`, { method: 'PUT', body: formData })
     } else {
@@ -114,6 +120,7 @@ async function submit() {
         body: {
           name: form.name,
           bgColor: form.bgColor,
+          border: form.border,
           ...(hasNewLogoUrl ? { logoUrl: form.logoUrl } : {}),
         },
       })
@@ -147,7 +154,10 @@ async function doDelete() {
   }
 }
 
-watch(open, (val) => { if (!val) resetForm() })
+// Re-seed from the (possibly refreshed) company on every open, and clear
+// transient state on close. Seeding only at setup/close left the form showing
+// stale values after a save, since the reused instance never re-read props.
+watch(open, () => { resetForm() })
 </script>
 
 <template>
@@ -206,6 +216,18 @@ watch(open, (val) => { if (!val) resetForm() })
               />
             </div>
           </div>
+        </UFormField>
+
+        <UFormField label="Border" :hint="`0–${MAX_BORDER} px`">
+          <UInput
+            v-model.number="form.border"
+            type="number"
+            :min="0"
+            :max="MAX_BORDER"
+            :step="1"
+            class="w-full"
+          />
+          <p class="mt-1 text-xs text-muted">Transparent margin (filled with the background color) around the logo.</p>
         </UFormField>
 
         <PixooPreview :logo-src="previewSrc" :bg-color="form.bgColor" />

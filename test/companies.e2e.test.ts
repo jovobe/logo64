@@ -77,6 +77,63 @@ describe('companies API (e2e)', async () => {
     expect(created.pixooHex.slice(centre, centre + 6)).toBe('ff0000')
   })
 
+  it('reprocesses and persists when only the border changes (JSON body)', async () => {
+    const form = new FormData()
+    form.append('name', 'Edit Border Co')
+    form.append('bgColor', '#000000')
+    form.append('logo', new Blob([await squareRedPng()], { type: 'image/png' }), 'logo.png')
+
+    const created = await $fetch<Company>('/api/companies', { method: 'POST', body: form })
+
+    // Border 0: the red square fills the panel, so the corner is red.
+    expect(created.border).toBe(0)
+    expect(created.pixooHex.slice(0, 6)).toBe('ff0000')
+
+    const updated = await $fetch<Company>(`/api/companies/${created.id}`, {
+      method: 'PUT',
+      body: { border: 8 },
+    })
+
+    // Reprocessed from the original: an 8px black border now rings a shrunk red
+    // square — corner is bg, centre is red — and the new border is persisted.
+    expect(updated.border).toBe(8)
+    expect(updated.pixooHex.slice(0, 6)).toBe('000000')
+    const centre = (32 * 64 + 32) * 6
+    expect(updated.pixooHex.slice(centre, centre + 6)).toBe('ff0000')
+  })
+
+  it('clamps an out-of-range border on update (JSON body)', async () => {
+    const form = new FormData()
+    form.append('name', 'Clamp Edit Co')
+    form.append('bgColor', '#000000')
+    form.append('logo', new Blob([await squareRedPng()], { type: 'image/png' }), 'logo.png')
+    const created = await $fetch<Company>('/api/companies', { method: 'POST', body: form })
+
+    const updated = await $fetch<Company>(`/api/companies/${created.id}`, {
+      method: 'PUT',
+      body: { border: 999 },
+    })
+
+    expect(updated.border).toBe(24)
+  })
+
+  it('accepts and bakes a border from a multipart update', async () => {
+    const form = new FormData()
+    form.append('name', 'Multipart Edit Co')
+    form.append('bgColor', '#000000')
+    form.append('logo', new Blob([await squareRedPng()], { type: 'image/png' }), 'logo.png')
+    const created = await $fetch<Company>('/api/companies', { method: 'POST', body: form })
+
+    const editForm = new FormData()
+    editForm.append('border', '8')
+    const updated = await $fetch<Company>(`/api/companies/${created.id}`, { method: 'PUT', body: editForm })
+
+    expect(updated.border).toBe(8)
+    expect(updated.pixooHex.slice(0, 6)).toBe('000000')
+    const centre = (32 * 64 + 32) * 6
+    expect(updated.pixooHex.slice(centre, centre + 6)).toBe('ff0000')
+  })
+
   it('clamps an out-of-range border on create (JSON body)', async () => {
     const created = await $fetch<Company>('/api/companies', {
       method: 'POST',

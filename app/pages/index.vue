@@ -3,6 +3,7 @@ interface Company {
   id: string
   name: string
   bgColor: string
+  border: number
   logoPath: string
   createdAt: string
   updatedAt: string

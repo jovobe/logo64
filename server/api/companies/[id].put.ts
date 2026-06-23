@@ -1,9 +1,12 @@
+import { clampBorder } from '../../../app/utils/letterboxRect'
+
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
   const contentType = getHeader(event, 'content-type') ?? ''
 
   let name: string | undefined
   let bgColor: string | undefined
+  let border: number | undefined
   let newImageBuffer: Buffer | undefined
 
   if (contentType.includes('multipart/form-data')) {
@@ -12,6 +15,8 @@ export default defineEventHandler(async (event) => {
 
     name = parts.find(p => p.name === 'name')?.data.toString('utf8')
     bgColor = parts.find(p => p.name === 'bgColor')?.data.toString('utf8')
+    const borderRaw = parts.find(p => p.name === 'border')?.data.toString('utf8')
+    if (borderRaw !== undefined) border = clampBorder(Number(borderRaw))
     const filePart = parts.find(p => p.name === 'logo')
 
     if (filePart) {
@@ -23,9 +28,10 @@ export default defineEventHandler(async (event) => {
       newImageBuffer = Buffer.from(filePart.data)
     }
   } else {
-    const body = await readBody<{ name?: string; bgColor?: string; logoUrl?: string }>(event)
+    const body = await readBody<{ name?: string; bgColor?: string; border?: number; logoUrl?: string }>(event)
     name = body.name
     bgColor = body.bgColor
+    if (body.border !== undefined) border = clampBorder(Number(body.border))
 
     if (body.logoUrl?.trim()) {
       try {
@@ -51,12 +57,14 @@ export default defineEventHandler(async (event) => {
 
   const logoChanged = !!newImageBuffer
   const bgColorChanged = bgColor !== undefined && bgColor !== existing.bgColor
+  const borderChanged = border !== undefined && border !== existing.border
 
-  if (logoChanged || bgColorChanged) {
+  if (logoChanged || bgColorChanged || borderChanged) {
     const sourceImage = newImageBuffer ?? (await import('node:fs').then(fs => fs.readFileSync(existing.originalPath ?? existing.logoPath)))
     const effectiveBgColor = bgColor ?? existing.bgColor
+    const effectiveBorder = border ?? existing.border
     try {
-      ;({ thumbnail, pixooHex } = await logoPipeline(sourceImage, effectiveBgColor))
+      ;({ thumbnail, pixooHex } = await logoPipeline(sourceImage, effectiveBgColor, effectiveBorder))
     } catch (err) {
       throw createError({
         statusCode: 422,
@@ -68,6 +76,7 @@ export default defineEventHandler(async (event) => {
   const updated = await companyStore.update(id, {
     name: name?.trim(),
     bgColor,
+    border,
     thumbnail,
     pixooHex,
     original: newImageBuffer,

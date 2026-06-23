@@ -26,6 +26,7 @@ type CreateInput = {
 type UpdateInput = {
   name?: string
   bgColor?: string
+  border?: number
   thumbnail?: Buffer
   pixooHex?: string
   original?: Buffer
@@ -111,6 +112,7 @@ export function createCompanyStore(dataDir: string) {
       ...existing,
       name: input.name ?? existing.name,
       bgColor: input.bgColor ?? existing.bgColor,
+      border: input.border ?? existing.border,
       pixooHex: input.pixooHex ?? existing.pixooHex,
       originalPath,
       updatedAt: now,
