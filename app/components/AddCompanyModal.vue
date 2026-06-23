@@ -237,7 +237,7 @@ watch(open, (val) => { if (!val) resetForm() })
           <p class="mt-1 text-xs text-muted">Transparent margin (filled with the background color) around the logo.</p>
         </UFormField>
 
-        <PixooPreview :logo-src="previewSrc" :bg-color="form.bgColor" />
+        <PixooPreview :logo-src="previewSrc" :bg-color="form.bgColor" :border="form.border" />
 
         <UAlert v-if="error" color="error" :description="error" />
       </div>

@@ -1,5 +1,5 @@
 import sharp from 'sharp'
-import { computeLetterboxRect } from '../../app/utils/letterboxRect'
+import { computeLogoRect } from '../../app/utils/letterboxRect'
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const clean = hex.replace('#', '')
@@ -20,7 +20,7 @@ export async function logoPipeline(
   // Position the logo with the same geometry the canvas preview uses, so the
   // device output and the preview can never drift apart.
   const meta = await sharp(image).metadata()
-  const rect = computeLetterboxRect(meta.width ?? 64, meta.height ?? 64, 64, border)
+  const rect = computeLogoRect(meta.width ?? 64, meta.height ?? 64, border)
 
   const resized = await sharp(image)
     .resize(rect.width, rect.height, { fit: 'fill' })

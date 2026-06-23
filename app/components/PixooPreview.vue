@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computeLetterboxRect } from '../utils/letterboxRect'
+import { computeLogoRect } from '../utils/letterboxRect'
 
 const props = defineProps<{
   logoSrc: string | null
   bgColor: string
+  border?: number
 }>()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -24,7 +25,7 @@ function render() {
   const img = new Image()
   img.onload = () => {
     if (pendingSrc !== src) return
-    const rect = computeLetterboxRect(img.naturalWidth, img.naturalHeight, 64)
+    const rect = computeLogoRect(img.naturalWidth, img.naturalHeight, props.border ?? 0)
     ctx.fillStyle = props.bgColor
     ctx.fillRect(0, 0, 64, 64)
     ctx.drawImage(img, rect.x, rect.y, rect.width, rect.height)
@@ -32,7 +33,7 @@ function render() {
   img.src = src
 }
 
-watch(() => [props.logoSrc, props.bgColor], render)
+watch(() => [props.logoSrc, props.bgColor, props.border], render)
 onMounted(render)
 </script>
 
