@@ -143,103 +143,111 @@ watch(open, (val) => { if (!val) resetForm() })
 <template>
   <UButton label="Add company" icon="i-lucide-plus" @click="open = true" />
 
-  <UModal v-model:open="open" title="Add company">
+  <UModal v-model:open="open" title="Add company" :ui="{ content: 'max-w-3xl' }">
     <template #body>
-      <div class="space-y-4">
-        <UFormField label="Company name" required>
-          <UInput v-model="form.name" placeholder="Acme Corp" class="w-full" />
-        </UFormField>
-
-        <div>
-          <div class="flex w-full mb-3">
-            <UButton
-              label="URL"
-              :variant="activeTab === 'url' ? 'solid' : 'outline'"
-              color="neutral"
-              class="flex-1"
-              @click="activeTab = 'url'"
-            />
-            <UButton
-              label="Upload file"
-              :variant="activeTab === 'upload' ? 'solid' : 'outline'"
-              color="neutral"
-              class="flex-1"
-              @click="activeTab = 'upload'"
-            />
-          </div>
-
-          <UFormField v-if="activeTab === 'url'" label="Logo URL" required>
-            <UInput v-model="form.logoUrl" placeholder="https://example.com/logo.png" class="w-full" />
-          </UFormField>
-
-          <UFormField v-else label="Logo file" required>
-            <input
-              type="file"
-              accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
-              class="block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-sm file:font-medium file:bg-gray-100 dark:file:bg-gray-700 file:text-gray-700 dark:file:text-gray-300 hover:file:bg-gray-200 dark:hover:file:bg-gray-600 cursor-pointer"
-              @change="onFileChange"
-            />
-            <p class="mt-1 text-xs text-muted">PNG, JPG, WebP, or SVG</p>
-          </UFormField>
+      <div class="grid gap-x-8 gap-y-6 sm:grid-cols-[auto_1fr]">
+        <!-- Anchored preview: the panel takes shape as you fill the form in. -->
+        <div class="flex justify-center sm:sticky sm:top-0 sm:self-start">
+          <PixooPreview :logo-src="previewSrc" :bg-color="form.bgColor" :border="form.border" />
         </div>
 
-        <UFormField label="Background color">
+        <div class="min-w-0 space-y-5">
+          <UFormField label="Company name" required>
+            <UInput v-model="form.name" placeholder="Acme Corp" class="w-full" />
+          </UFormField>
+
+          <!-- Logo source comes before appearance: it's the actual content. -->
           <div class="space-y-2">
-            <div class="flex items-center gap-2">
-              <input
-                v-model="form.bgColor"
-                type="color"
-                class="h-8 w-10 cursor-pointer rounded border border-default p-0.5 bg-transparent flex-shrink-0"
-              />
-              <UInput
-                v-model="hexInput"
-                placeholder="#000000"
-                maxlength="7"
-                class="flex-1 font-mono"
-                @blur="applyHex"
-                @keydown.enter.prevent="applyHex"
-              />
-              <UTooltip v-if="previewSrc" text="Suggest color from logo">
-                <UButton
-                  size="xs"
-                  variant="ghost"
-                  icon="i-lucide-sparkles"
-                  :loading="suggesting"
-                  aria-label="Suggest color from logo"
-                  @click="suggestColor"
-                />
-              </UTooltip>
-            </div>
-            <div class="flex items-center gap-1.5">
+            <p class="text-sm font-medium text-highlighted">
+              Logo <span class="text-error">*</span>
+            </p>
+
+            <div class="inline-flex gap-0.5 rounded-lg bg-elevated p-0.5 ring-1 ring-default">
               <button
-                v-for="color in PRESET_COLORS"
-                :key="color"
+                v-for="tab in (['url', 'upload'] as const)"
+                :key="tab"
                 type="button"
-                class="w-6 h-6 rounded-sm border border-default/40 transition-all ring-offset-background"
-                :class="form.bgColor === color ? 'ring-2 ring-primary ring-offset-1' : 'hover:ring-1 hover:ring-default/60 ring-offset-1'"
-                :style="{ backgroundColor: color }"
-                :title="color"
-                @click="form.bgColor = color"
+                class="rounded-md px-3 py-1 text-sm font-medium transition-colors"
+                :class="activeTab === tab ? 'bg-default text-highlighted shadow-sm' : 'text-muted hover:text-default'"
+                @click="activeTab = tab"
+              >
+                {{ tab === 'url' ? 'URL' : 'Upload' }}
+              </button>
+            </div>
+
+            <UInput
+              v-if="activeTab === 'url'"
+              v-model="form.logoUrl"
+              placeholder="https://example.com/logo.png"
+              class="w-full"
+            />
+            <div v-else>
+              <input
+                type="file"
+                accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
+                class="block w-full cursor-pointer text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-elevated file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-default hover:file:bg-accented"
+                @change="onFileChange"
               />
+              <p class="mt-1.5 text-xs text-muted">PNG, JPG, WebP, or SVG.</p>
             </div>
           </div>
-        </UFormField>
 
-        <UFormField label="Border" :hint="`0–${MAX_BORDER} px`">
-          <UInput
-            v-model.number="form.border"
-            type="number"
-            :min="0"
-            :max="MAX_BORDER"
-            :step="1"
-            class="w-full"
-          />
-          <p class="mt-1 text-xs text-muted">Transparent margin (filled with the background color) around the logo.</p>
-        </UFormField>
+          <UFormField label="Background">
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-2">
+                <input
+                  v-model="form.bgColor"
+                  type="color"
+                  aria-label="Background color picker"
+                  class="h-8 w-10 flex-shrink-0 cursor-pointer rounded border border-default bg-transparent p-0.5"
+                />
+                <UInput
+                  v-model="hexInput"
+                  placeholder="#000000"
+                  maxlength="7"
+                  class="flex-1 font-mono"
+                  @blur="applyHex"
+                  @keydown.enter.prevent="applyHex"
+                />
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  v-for="color in PRESET_COLORS"
+                  :key="color"
+                  type="button"
+                  class="ring-offset-background size-6 rounded-sm border border-default/40 transition-all"
+                  :class="form.bgColor === color ? 'ring-2 ring-primary ring-offset-1' : 'ring-offset-1 hover:ring-1 hover:ring-default/60'"
+                  :style="{ backgroundColor: color }"
+                  :title="color"
+                  @click="form.bgColor = color"
+                />
+                <UTooltip v-if="previewSrc" text="Pull the background color from the logo">
+                  <UButton
+                    size="xs"
+                    variant="soft"
+                    color="primary"
+                    icon="i-lucide-sparkles"
+                    label="Match"
+                    class="ml-auto"
+                    :loading="suggesting"
+                    @click="suggestColor"
+                  />
+                </UTooltip>
+              </div>
+            </div>
+          </UFormField>
 
-        <PixooPreview :logo-src="previewSrc" :bg-color="form.bgColor" :border="form.border" />
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-sm font-medium text-highlighted">Padding</label>
+              <span class="font-mono text-xs text-muted">{{ form.border }} px</span>
+            </div>
+            <USlider v-model="form.border" :min="0" :max="MAX_BORDER" :step="1" />
+            <p class="text-xs text-muted">Breathing room around the logo, in panel pixels.</p>
+          </div>
 
-        <UAlert v-if="error" color="error" :description="error" />
+          <UAlert v-if="error" color="error" :description="error" />
+        </div>
       </div>
     </template>
 

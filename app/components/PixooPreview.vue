@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { computeLogoRect } from '../utils/letterboxRect'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   logoSrc: string | null
   bgColor: string
   border?: number
-}>()
+  /** Status label shown beneath the panel. */
+  label?: string
+}>(), {
+  border: 0,
+  label: 'Live · 64×64',
+})
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 let pendingSrc: string | null = null
@@ -38,16 +43,26 @@ onMounted(render)
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-1">
-    <canvas
-      ref="canvasRef"
-      width="64"
-      height="64"
-      class="rounded border border-default"
-      style="image-rendering: pixelated; width: 192px; height: 192px;"
-    />
-    <p class="text-xs text-muted">
-      64×64 Pixoo preview
-    </p>
+  <!-- The preview is dressed as the Pixoo panel itself: a dark bezel wrapping
+       the pixel canvas, so the form always shows the physical thing it edits. -->
+  <div class="flex flex-col items-center gap-2.5">
+    <div class="relative rounded-[1.25rem] bg-gradient-to-b from-[#1c2030] to-[#0a0c12] p-3 shadow-xl ring-1 ring-white/10">
+      <div class="relative overflow-hidden rounded-lg ring-1 ring-black/50">
+        <canvas
+          ref="canvasRef"
+          width="64"
+          height="64"
+          class="block size-44"
+          style="image-rendering: pixelated;"
+        />
+        <!-- Faint top-left glass highlight to read as a lit screen. -->
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/12 to-transparent mix-blend-overlay" />
+      </div>
+
+      <div class="mt-2.5 flex items-center justify-center gap-1.5">
+        <span class="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_var(--color-emerald-400)]" />
+        <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-white/55">{{ label }}</span>
+      </div>
+    </div>
   </div>
 </template>
