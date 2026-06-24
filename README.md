@@ -51,6 +51,12 @@ The app is packaged as a Docker image and deployed via Docker Compose.
 
 ### Build and push
 
+Every push to `main` triggers the [`Build and publish image`](.github/workflows/docker-publish.yml)
+GitHub Action, which runs the tests and then publishes `ghcr.io/jovobe/pixoo-logo:latest`
+(plus a `:sha-<commit>` tag). You can also trigger it manually from the Actions tab.
+
+To build and push by hand:
+
 ```bash
 docker buildx build --platform linux/amd64 -t ghcr.io/jovobe/pixoo-logo:latest . --push
 ```
