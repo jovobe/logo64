@@ -79,7 +79,7 @@ export function createCompanyStore(dataDir: string) {
       originalPath,
       pixooHex: input.pixooHex,
       createdAt: now,
-      updatedAt: now,
+      updatedAt: now
     }
 
     const all = readAll()
@@ -115,7 +115,7 @@ export function createCompanyStore(dataDir: string) {
       border: input.border ?? existing.border,
       pixooHex: input.pixooHex ?? existing.pixooHex,
       originalPath,
-      updatedAt: now,
+      updatedAt: now
     }
 
     all[idx] = updated

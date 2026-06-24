@@ -52,7 +52,7 @@ describe('companies API (e2e)', async () => {
 
     const updated = await $fetch<Company>(`/api/companies/${created.id}`, {
       method: 'PUT',
-      body: { bgColor: '#00ff00' },
+      body: { bgColor: '#00ff00' }
     })
 
     // If reprocessing read the original (transparent letterbox), the corner is now green.
@@ -91,7 +91,7 @@ describe('companies API (e2e)', async () => {
 
     const updated = await $fetch<Company>(`/api/companies/${created.id}`, {
       method: 'PUT',
-      body: { border: 8 },
+      body: { border: 8 }
     })
 
     // Reprocessed from the original: an 8px black border now rings a shrunk red
@@ -111,7 +111,7 @@ describe('companies API (e2e)', async () => {
 
     const updated = await $fetch<Company>(`/api/companies/${created.id}`, {
       method: 'PUT',
-      body: { border: 999 },
+      body: { border: 999 }
     })
 
     expect(updated.border).toBe(24)
@@ -189,7 +189,7 @@ describe('companies API (e2e)', async () => {
   it('clamps an out-of-range border on create (JSON body)', async () => {
     const created = await $fetch<Company>('/api/companies', {
       method: 'POST',
-      body: { name: 'Clamped', bgColor: '#000000', border: 999, logoUrl: 'https://placehold.co/64x64/00ff00/00ff00.png' },
+      body: { name: 'Clamped', bgColor: '#000000', border: 999, logoUrl: 'https://placehold.co/64x64/00ff00/00ff00.png' }
     })
 
     expect(created.border).toBe(24)

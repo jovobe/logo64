@@ -92,20 +92,20 @@ describe('pixooClient.showLogo', () => {
   it('resets the GIF cache before sending', async () => {
     mockFetch.mockResolvedValue(mockResponse({ ReturnCode: 0, ReturnMessage: '' }))
     await pixooClient.showLogo(HEX)
-    const firstCall = JSON.parse((mockFetch.mock.calls[0][1] as { body: string }).body)
+    const firstCall = JSON.parse((mockFetch.mock.calls[0]![1] as { body: string }).body)
     expect(firstCall.Command).toBe('Draw/ResetHttpGifId')
   })
 
   it('sends Draw/SendHttpGif with base64 RGB data as the second call', async () => {
     mockFetch.mockResolvedValue(mockResponse({ ReturnCode: 0, ReturnMessage: '' }))
     await pixooClient.showLogo(HEX)
-    const secondCall = JSON.parse((mockFetch.mock.calls[1][1] as { body: string }).body)
+    const secondCall = JSON.parse((mockFetch.mock.calls[1]![1] as { body: string }).body)
     expect(secondCall).toMatchObject({
       Command: 'Draw/SendHttpGif',
       PicNum: 1,
       PicWidth: 64,
       PicOffset: 0,
-      PicData: B64,
+      PicData: B64
     })
   })
 

@@ -9,7 +9,7 @@ const props = withDefaults(defineProps<{
   label?: string
 }>(), {
   border: 0,
-  label: 'Live · 64×64',
+  label: 'Live · 64×64'
 })
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)

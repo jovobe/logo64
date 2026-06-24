@@ -14,11 +14,11 @@ const form = reactive({
   name: '',
   logoUrl: '',
   bgColor: '#000000',
-  border: 0,
+  border: 0
 })
 
 const previewSrc = computed(() =>
-  activeTab.value === 'url' ? (form.logoUrl.trim() || null) : fileObjectUrl.value,
+  activeTab.value === 'url' ? (form.logoUrl.trim() || null) : fileObjectUrl.value
 )
 
 const toast = useToast()
@@ -27,7 +27,9 @@ const PRESET_COLORS = ['#000000', '#ffffff', '#111827', '#f3f4f6', '#374151'] as
 const hexInput = ref(form.bgColor)
 const suggesting = ref(false)
 
-watch(() => form.bgColor, (val) => { hexInput.value = val })
+watch(() => form.bgColor, (val) => {
+  hexInput.value = val
+})
 
 function applyHex() {
   let val = hexInput.value.trim()
@@ -88,7 +90,7 @@ async function submit() {
     try {
       await $fetch('/api/companies', {
         method: 'POST',
-        body: { name: form.name, logoUrl: form.logoUrl, bgColor: form.bgColor, border: form.border },
+        body: { name: form.name, logoUrl: form.logoUrl, bgColor: form.bgColor, border: form.border }
       })
       toast.add({ title: 'Company added', color: 'success' })
       open.value = false
@@ -121,7 +123,7 @@ async function submit() {
 
       await $fetch('/api/companies', {
         method: 'POST',
-        body: formData,
+        body: formData
       })
       toast.add({ title: 'Company added', color: 'success' })
       open.value = false
@@ -137,23 +139,44 @@ async function submit() {
   }
 }
 
-watch(open, (val) => { if (!val) resetForm() })
+watch(open, (val) => {
+  if (!val) resetForm()
+})
 </script>
 
 <template>
-  <UButton label="Add company" icon="i-lucide-plus" @click="open = true" />
+  <UButton
+    label="Add company"
+    icon="i-lucide-plus"
+    @click="open = true"
+  />
 
-  <UModal v-model:open="open" title="Add company" :ui="{ content: 'max-w-3xl' }">
+  <UModal
+    v-model:open="open"
+    title="Add company"
+    :ui="{ content: 'max-w-3xl' }"
+  >
     <template #body>
       <div class="grid gap-x-8 gap-y-6 sm:grid-cols-[auto_1fr]">
         <!-- Anchored preview: the panel takes shape as you fill the form in. -->
         <div class="flex justify-center sm:sticky sm:top-0 sm:self-start">
-          <PixooPreview :logo-src="previewSrc" :bg-color="form.bgColor" :border="form.border" />
+          <PixooPreview
+            :logo-src="previewSrc"
+            :bg-color="form.bgColor"
+            :border="form.border"
+          />
         </div>
 
         <div class="min-w-0 space-y-5">
-          <UFormField label="Company name" required>
-            <UInput v-model="form.name" placeholder="Acme Corp" class="w-full" />
+          <UFormField
+            label="Company name"
+            required
+          >
+            <UInput
+              v-model="form.name"
+              placeholder="Acme Corp"
+              class="w-full"
+            />
           </UFormField>
 
           <!-- Logo source comes before appearance: it's the actual content. -->
@@ -187,8 +210,10 @@ watch(open, (val) => { if (!val) resetForm() })
                 accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml"
                 class="block w-full cursor-pointer text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-elevated file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-default hover:file:bg-accented"
                 @change="onFileChange"
-              />
-              <p class="mt-1.5 text-xs text-muted">PNG, JPG, WebP, or SVG.</p>
+              >
+              <p class="mt-1.5 text-xs text-muted">
+                PNG, JPG, WebP, or SVG.
+              </p>
             </div>
           </div>
 
@@ -200,7 +225,7 @@ watch(open, (val) => { if (!val) resetForm() })
                   type="color"
                   aria-label="Background color picker"
                   class="h-8 w-10 flex-shrink-0 cursor-pointer rounded border border-default bg-transparent p-0.5"
-                />
+                >
                 <UInput
                   v-model="hexInput"
                   placeholder="#000000"
@@ -221,7 +246,10 @@ watch(open, (val) => { if (!val) resetForm() })
                   :title="color"
                   @click="form.bgColor = color"
                 />
-                <UTooltip v-if="previewSrc" text="Pull the background color from the logo">
+                <UTooltip
+                  v-if="previewSrc"
+                  text="Pull the background color from the logo"
+                >
                   <UButton
                     size="xs"
                     variant="soft"
@@ -242,19 +270,40 @@ watch(open, (val) => { if (!val) resetForm() })
               <label class="text-sm font-medium text-highlighted">Padding</label>
               <span class="font-mono text-xs text-muted">{{ form.border }} px</span>
             </div>
-            <USlider v-model="form.border" :min="0" :max="MAX_BORDER" :step="1" />
-            <p class="text-xs text-muted">Breathing room around the logo, in panel pixels.</p>
+            <USlider
+              v-model="form.border"
+              :min="0"
+              :max="MAX_BORDER"
+              :step="1"
+            />
+            <p class="text-xs text-muted">
+              Breathing room around the logo, in panel pixels.
+            </p>
           </div>
 
-          <UAlert v-if="error" color="error" :description="error" />
+          <UAlert
+            v-if="error"
+            color="error"
+            :description="error"
+          />
         </div>
       </div>
     </template>
 
     <template #footer>
       <div class="flex justify-end gap-2">
-        <UButton label="Cancel" color="neutral" variant="ghost" :disabled="loading" @click="open = false" />
-        <UButton label="Save" :loading="loading" @click="submit" />
+        <UButton
+          label="Cancel"
+          color="neutral"
+          variant="ghost"
+          :disabled="loading"
+          @click="open = false"
+        />
+        <UButton
+          label="Save"
+          :loading="loading"
+          @click="submit"
+        />
       </div>
     </template>
   </UModal>

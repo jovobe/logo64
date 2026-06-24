@@ -2,10 +2,6 @@
 export default defineNuxtConfig({
   modules: ['@nuxt/eslint', '@nuxt/ui', '@nuxt/image'],
 
-  image: {
-    none: {},
-  },
-
   devtools: {
     enabled: true
   },
@@ -21,5 +17,9 @@ export default defineNuxtConfig({
         braceStyle: '1tbs'
       }
     }
+  },
+
+  image: {
+    none: {}
   }
 })

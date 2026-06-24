@@ -19,7 +19,7 @@ export function computeLetterboxRect(
   imageWidth: number,
   imageHeight: number,
   canvasSize: number,
-  border = 0,
+  border = 0
 ): LetterboxRect {
   const inner = canvasSize - 2 * border
   const scale = Math.min(inner / imageWidth, inner / imageHeight)
@@ -39,7 +39,7 @@ export function computeLetterboxRect(
 export function computeLogoRect(
   imageWidth: number,
   imageHeight: number,
-  border = 0,
+  border = 0
 ): LetterboxRect {
   return computeLetterboxRect(imageWidth, imageHeight, PANEL_SIZE, clampBorder(border))
 }

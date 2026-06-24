@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
       newImageBuffer = Buffer.from(filePart.data)
     }
   } else {
-    const body = await readBody<{ name?: string; bgColor?: string; border?: number; logoUrl?: string }>(event)
+    const body = await readBody<{ name?: string, bgColor?: string, border?: number, logoUrl?: string }>(event)
     name = body.name
     bgColor = body.bgColor
     if (body.border !== undefined) border = clampBorder(Number(body.border))
@@ -41,7 +41,7 @@ export default defineEventHandler(async (event) => {
       } catch (err) {
         throw createError({
           statusCode: 422,
-          message: `Could not fetch image: ${err instanceof Error ? err.message : String(err)}`,
+          message: `Could not fetch image: ${err instanceof Error ? err.message : String(err)}`
         })
       }
     }
@@ -87,7 +87,7 @@ export default defineEventHandler(async (event) => {
     } catch (err) {
       throw createError({
         statusCode: 422,
-        message: `Image processing failed: ${err instanceof Error ? err.message : String(err)}`,
+        message: `Image processing failed: ${err instanceof Error ? err.message : String(err)}`
       })
     }
   }
@@ -98,7 +98,7 @@ export default defineEventHandler(async (event) => {
     border,
     thumbnail,
     pixooHex,
-    original: originalToPersist,
+    original: originalToPersist
   })
 
   return updated

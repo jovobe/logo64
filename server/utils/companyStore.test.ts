@@ -31,7 +31,7 @@ describe('CompanyStore.create', () => {
       bgColor: '#ff0000',
       thumbnail,
       pixooHex: 'ff'.repeat(12288),
-      original: Buffer.from('raw-upload'),
+      original: Buffer.from('raw-upload')
     })
 
     expect(record.id).toBeTruthy()
@@ -43,7 +43,7 @@ describe('CompanyStore.create', () => {
 
     const all = await store.getAll()
     expect(all).toHaveLength(1)
-    expect(all[0].id).toBe(record.id)
+    expect(all[0]!.id).toBe(record.id)
   })
 
   it('persists the border on create', async () => {
@@ -53,7 +53,7 @@ describe('CompanyStore.create', () => {
       thumbnail: Buffer.from('fake-png'),
       pixooHex: '00'.repeat(12288),
       original: Buffer.from('orig'),
-      border: 12,
+      border: 12
     })
 
     expect(record.border).toBe(12)
@@ -67,7 +67,7 @@ describe('CompanyStore.create', () => {
       bgColor: '#000000',
       thumbnail: Buffer.from('fake-png'),
       pixooHex: '00'.repeat(12288),
-      original: Buffer.from('orig'),
+      original: Buffer.from('orig')
     })
 
     expect(record.border).toBe(0)
@@ -80,7 +80,7 @@ describe('CompanyStore.create', () => {
       bgColor: '#000000',
       thumbnail: Buffer.from('fake-png'),
       pixooHex: '00'.repeat(12288),
-      original,
+      original
     })
 
     expect(record.originalPath).toBeTruthy()
@@ -96,7 +96,7 @@ describe('CompanyStore.update', () => {
       bgColor: '#000000',
       thumbnail: Buffer.from('old-png'),
       pixooHex: '00'.repeat(12288),
-      original: Buffer.from('old-orig'),
+      original: Buffer.from('old-orig')
     })
 
     const newThumbnail = Buffer.from('new-png')
@@ -116,14 +116,14 @@ describe('CompanyStore.update', () => {
       bgColor: '#000000',
       thumbnail: Buffer.from('old-png'),
       pixooHex: '00'.repeat(12288),
-      original: Buffer.from('old-orig'),
+      original: Buffer.from('old-orig')
     })
 
     const newOriginal = Buffer.from('new-orig')
     const updated = await store.update(created.id, {
       thumbnail: Buffer.from('new-png'),
       pixooHex: 'ff'.repeat(12288),
-      original: newOriginal,
+      original: newOriginal
     })
 
     const { readFileSync } = await import('node:fs')
@@ -137,7 +137,7 @@ describe('CompanyStore.update', () => {
       bgColor: '#000000',
       thumbnail: Buffer.from('png'),
       pixooHex: '00'.repeat(12288),
-      original,
+      original
     })
 
     await store.update(created.id, { name: 'Renamed' })
@@ -175,7 +175,7 @@ describe('CompanyStore.update', () => {
       border: 0,
       thumbnail: Buffer.from('png'),
       pixooHex: '00'.repeat(12288),
-      original: Buffer.from('orig'),
+      original: Buffer.from('orig')
     })
 
     const updated = await store.update(created.id, { border: 8 })
@@ -196,7 +196,7 @@ describe('CompanyStore.update', () => {
       bgColor: '#000000',
       thumbnail: Buffer.from('fake-png'),
       pixooHex: '00'.repeat(12288),
-      original: Buffer.from('orig'),
+      original: Buffer.from('orig')
     })
     const originalLogoPath = created.logoPath
     const originalPixooHex = created.pixooHex
@@ -219,7 +219,7 @@ describe('CompanyStore.remove', () => {
       bgColor: '#000000',
       thumbnail: Buffer.from('fake-png'),
       pixooHex: '00'.repeat(12288),
-      original: Buffer.from('orig'),
+      original: Buffer.from('orig')
     })
     const { logoPath, originalPath } = created
     const hexPath = logoPath.replace(/\.png$/, '.hex')
@@ -248,7 +248,7 @@ describe('CompanyStore.findById', () => {
       bgColor: '#000000',
       thumbnail,
       pixooHex: '00'.repeat(12288),
-      original: Buffer.from('orig'),
+      original: Buffer.from('orig')
     })
 
     const found = await store.findById(created.id)

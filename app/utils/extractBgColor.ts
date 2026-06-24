@@ -10,7 +10,10 @@ export async function extractBgColor(src: string): Promise<string | null> {
       canvas.width = w
       canvas.height = h
       const ctx = canvas.getContext('2d')
-      if (!ctx) { resolve(null); return }
+      if (!ctx) {
+        resolve(null)
+        return
+      }
       ctx.drawImage(img, 0, 0, w, h)
 
       let imageData: ImageData
@@ -29,7 +32,7 @@ export async function extractBgColor(src: string): Promise<string | null> {
         { x: 0, y: 0 },
         { x: w - patch, y: 0 },
         { x: 0, y: h - patch },
-        { x: w - patch, y: h - patch },
+        { x: w - patch, y: h - patch }
       ]
 
       let rSum = 0, gSum = 0, bSum = 0, count = 0
@@ -38,16 +41,19 @@ export async function extractBgColor(src: string): Promise<string | null> {
         for (let dy = 0; dy < patch; dy++) {
           for (let dx = 0; dx < patch; dx++) {
             const idx = ((y + dy) * w + (x + dx)) * 4
-            if (data[idx + 3] < 50) continue
-            rSum += data[idx]
-            gSum += data[idx + 1]
-            bSum += data[idx + 2]
+            if (data[idx + 3]! < 50) continue
+            rSum += data[idx]!
+            gSum += data[idx + 1]!
+            bSum += data[idx + 2]!
             count++
           }
         }
       }
 
-      if (count === 0) { resolve(null); return }
+      if (count === 0) {
+        resolve(null)
+        return
+      }
 
       const r = Math.round(rSum / count).toString(16).padStart(2, '0')
       const g = Math.round(gSum / count).toString(16).padStart(2, '0')

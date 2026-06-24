@@ -20,7 +20,7 @@ async function clearDisplay() {
     await $fetch('/api/pixoo/clear', { method: 'POST' })
     toast.add({ title: 'Display cleared', color: 'success' })
   } catch (error: unknown) {
-    const msg = (error as { data?: { message?: string }; message?: string })?.data?.message
+    const msg = (error as { data?: { message?: string }, message?: string })?.data?.message
       || (error as { message?: string })?.message
       || 'Unknown error'
     toast.add({ title: 'Failed to clear display', description: msg, color: 'error' })

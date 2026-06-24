@@ -27,7 +27,7 @@ export const pixooClient = {
       PicWidth: 64,
       PicOffset: 0,
       PicSpeed: 1000,
-      PicData: picData,
+      PicData: picData
     })
-  },
+  }
 }

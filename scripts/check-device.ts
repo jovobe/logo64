@@ -12,8 +12,7 @@ try {
   console.log(`✓  Success — device switched to clock face`)
   console.log(`   ReturnCode: ${result.ReturnCode}`)
   process.exit(0)
-}
-catch (error) {
+} catch (error) {
   console.error(`✗  Failed`)
   console.error(`   ${error instanceof Error ? error.message : String(error)}`)
   process.exit(1)

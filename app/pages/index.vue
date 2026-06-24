@@ -46,8 +46,14 @@ function onCompanyDeleted(_id: string) {
       <AddCompanyModal @added="refresh()" />
     </div>
 
-    <div v-if="!companies?.length" class="text-center py-20 text-muted">
-      <UIcon name="i-lucide-building-2" class="w-10 h-10 mx-auto mb-3 opacity-40" />
+    <div
+      v-if="!companies?.length"
+      class="text-center py-20 text-muted"
+    >
+      <UIcon
+        name="i-lucide-building-2"
+        class="w-10 h-10 mx-auto mb-3 opacity-40"
+      />
       <p class="font-medium mb-1">
         No companies yet
       </p>
@@ -57,7 +63,10 @@ function onCompanyDeleted(_id: string) {
       <AddCompanyModal @added="refresh()" />
     </div>
 
-    <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
+    <div
+      v-else
+      class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4"
+    >
       <div
         v-for="company in companies"
         :key="company.id"
