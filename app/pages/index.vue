@@ -69,7 +69,7 @@ function onCompanyDeleted(_id: string) {
         >
           <NuxtImg
             provider="none"
-            :src="`/api/companies/${company.id}/thumbnail`"
+            :src="`/api/companies/${company.id}/thumbnail?v=${company.updatedAt}`"
             width="64"
             height="64"
             class="w-16 h-16 object-contain"

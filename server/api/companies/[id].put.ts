@@ -54,13 +54,32 @@ export default defineEventHandler(async (event) => {
 
   let thumbnail: Buffer | undefined
   let pixooHex: string | undefined
+  // Original to persist: a freshly uploaded image, or a backfill for legacy
+  // records that never stored one (see below).
+  let originalToPersist: Buffer | undefined = newImageBuffer
 
   const logoChanged = !!newImageBuffer
   const bgColorChanged = bgColor !== undefined && bgColor !== existing.bgColor
   const borderChanged = border !== undefined && border !== existing.border
 
   if (logoChanged || bgColorChanged || borderChanged) {
-    const sourceImage = newImageBuffer ?? (await import('node:fs').then(fs => fs.readFileSync(existing.originalPath ?? existing.logoPath)))
+    const { existsSync, readFileSync } = await import('node:fs')
+
+    let sourceImage: Buffer
+    if (newImageBuffer) {
+      sourceImage = newImageBuffer
+    } else if (existing.originalPath && existsSync(existing.originalPath)) {
+      sourceImage = readFileSync(existing.originalPath)
+    } else {
+      // Legacy record with no stored original (created before originals were
+      // persisted). Reprocessing from the baked thumbnail would compound the
+      // letterboxing on every border/bg edit and could never restore full size.
+      // Adopt the current thumbnail as the original and persist it, so this and
+      // future edits reprocess from a stable source instead.
+      sourceImage = readFileSync(existing.logoPath)
+      originalToPersist = sourceImage
+    }
+
     const effectiveBgColor = bgColor ?? existing.bgColor
     const effectiveBorder = border ?? existing.border
     try {
@@ -79,7 +98,7 @@ export default defineEventHandler(async (event) => {
     border,
     thumbnail,
     pixooHex,
-    original: newImageBuffer,
+    original: originalToPersist,
   })
 
   return updated

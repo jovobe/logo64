@@ -30,12 +30,17 @@ const form = reactive({
   border: props.company.border ?? 0,
 })
 
-const existingThumbnailSrc = `/api/companies/${props.company.id}/thumbnail`
+// Preview from the pristine original (not the baked thumbnail) so the canvas can
+// apply the live border/background. Versioned with updatedAt so the immutable
+// cache is refreshed after a new logo is uploaded.
+const existingImageSrc = computed(
+  () => `/api/companies/${props.company.id}/original?v=${props.company.updatedAt}`,
+)
 
 const previewSrc = computed(() => {
   if (activeTab.value === 'upload' && fileObjectUrl.value) return fileObjectUrl.value
   if (activeTab.value === 'url' && form.logoUrl.trim()) return form.logoUrl.trim()
-  return existingThumbnailSrc
+  return existingImageSrc.value
 })
 
 const toast = useToast()

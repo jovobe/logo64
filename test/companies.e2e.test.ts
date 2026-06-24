@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -132,6 +132,58 @@ describe('companies API (e2e)', async () => {
     expect(updated.pixooHex.slice(0, 6)).toBe('000000')
     const centre = (32 * 64 + 32) * 6
     expect(updated.pixooHex.slice(centre, centre + 6)).toBe('ff0000')
+  })
+
+  it('restores full size when reverting a border on a legacy record with no stored original', async () => {
+    // Create normally, then mutate the store to look like a pre-"persist
+    // original" record: no originalPath, no .orig file. Reprocessing must not
+    // compound on the baked thumbnail; reverting the border has to come back to
+    // full size, and the original should be backfilled from the thumbnail.
+    const form = new FormData()
+    form.append('name', 'Legacy Co')
+    form.append('bgColor', '#000000')
+    form.append('logo', new Blob([await squareRedPng()], { type: 'image/png' }), 'logo.png')
+    const created = await $fetch<Company>('/api/companies', { method: 'POST', body: form })
+    expect(created.pixooHex.slice(0, 6)).toBe('ff0000') // full red
+
+    const companiesFile = join(dataDir, 'companies.json')
+    const records = JSON.parse(readFileSync(companiesFile, 'utf-8')) as Array<Record<string, unknown>>
+    const record = records.find(r => r.id === created.id)!
+    unlinkSync(record.originalPath as string)
+    delete record.originalPath
+    writeFileSync(companiesFile, JSON.stringify(records, null, 2))
+
+    // Add a border: reprocessed from the adopted thumbnail, corner is now bg.
+    const bordered = await $fetch<Company>(`/api/companies/${created.id}`, { method: 'PUT', body: { border: 12 } })
+    expect(bordered.border).toBe(12)
+    expect(bordered.pixooHex.slice(0, 6)).toBe('000000')
+
+    // Revert: must reprocess from the backfilled original, restoring full red.
+    const reverted = await $fetch<Company>(`/api/companies/${created.id}`, { method: 'PUT', body: { border: 0 } })
+    expect(reverted.border).toBe(0)
+    expect(reverted.pixooHex.slice(0, 6)).toBe('ff0000')
+
+    // The original was backfilled, so it persists for future edits.
+    const after = JSON.parse(readFileSync(companiesFile, 'utf-8')) as Array<Record<string, unknown>>
+    expect(after.find(r => r.id === created.id)!.originalPath).toBeTruthy()
+  })
+
+  it('serves the pristine original for the preview, unaffected by a baked border', async () => {
+    // A 64x16 logo: the thumbnail is letterboxed to 64x64, but the original
+    // keeps its own dimensions. The edit preview renders this so it can apply
+    // the live border instead of re-bordering the baked thumbnail.
+    const form = new FormData()
+    form.append('name', 'Preview Co')
+    form.append('bgColor', '#000000')
+    form.append('logo', new Blob([await widePng()], { type: 'image/png' }), 'logo.png')
+    const created = await $fetch<Company>('/api/companies', { method: 'POST', body: form })
+
+    await $fetch(`/api/companies/${created.id}`, { method: 'PUT', body: { border: 16 } })
+
+    const original = await $fetch<Blob>(`/api/companies/${created.id}/original`)
+    const meta = await sharp(Buffer.from(await original.arrayBuffer())).metadata()
+    expect(meta.width).toBe(64)
+    expect(meta.height).toBe(16)
   })
 
   it('clamps an out-of-range border on create (JSON body)', async () => {
