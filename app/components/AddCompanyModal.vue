@@ -27,8 +27,21 @@ const PRESET_COLORS = ['#000000', '#ffffff', '#111827', '#f3f4f6', '#374151'] as
 const hexInput = ref(form.bgColor)
 const suggesting = ref(false)
 
+// Eyedropper: arm the live preview, then a click there sets bgColor.
+const picking = ref(false)
+const pickTainted = ref(false)
+
+function onPick(hex: string) {
+  form.bgColor = hex
+}
+
 watch(() => form.bgColor, (val) => {
   hexInput.value = val
+})
+
+// A changed logo means the armed preview no longer matches what's shown.
+watch(previewSrc, () => {
+  picking.value = false
 })
 
 function applyHex() {
@@ -64,6 +77,7 @@ function resetForm() {
   form.border = 0
   hexInput.value = '#000000'
   error.value = ''
+  picking.value = false
   if (fileObjectUrl.value) URL.revokeObjectURL(fileObjectUrl.value)
   fileObjectUrl.value = null
   selectedFile.value = null
@@ -161,9 +175,12 @@ watch(open, (val) => {
         <!-- Anchored preview: the panel takes shape as you fill the form in. -->
         <div class="flex justify-center sm:sticky sm:top-0 sm:self-start">
           <PixooPreview
+            v-model:armed="picking"
             :logo-src="previewSrc"
             :bg-color="form.bgColor"
             :border="form.border"
+            @pick="onPick"
+            @taint="pickTainted = $event"
           />
         </div>
 
@@ -246,21 +263,38 @@ watch(open, (val) => {
                   :title="color"
                   @click="form.bgColor = color"
                 />
-                <UTooltip
+                <div
                   v-if="previewSrc"
-                  text="Pull the background color from the logo"
+                  class="ml-auto flex items-center gap-1.5"
                 >
-                  <UButton
-                    size="xs"
-                    variant="soft"
-                    color="primary"
-                    icon="i-lucide-sparkles"
-                    label="Match"
-                    class="ml-auto"
-                    :loading="suggesting"
-                    @click="suggestColor"
-                  />
-                </UTooltip>
+                  <UTooltip
+                    :text="pickTainted
+                      ? 'This logo can\'t be read for picking (cross-origin) — try uploading the file'
+                      : picking ? 'Click the preview to pick · Esc to cancel' : 'Pick a color from a pixel in the logo'"
+                  >
+                    <UButton
+                      size="xs"
+                      :variant="picking ? 'solid' : 'soft'"
+                      :color="picking ? 'primary' : 'neutral'"
+                      icon="i-lucide-pipette"
+                      square
+                      aria-label="Pick background color from logo"
+                      :disabled="pickTainted"
+                      @click="picking = !picking"
+                    />
+                  </UTooltip>
+                  <UTooltip text="Pull the background color from the logo">
+                    <UButton
+                      size="xs"
+                      variant="soft"
+                      color="primary"
+                      icon="i-lucide-sparkles"
+                      label="Match"
+                      :loading="suggesting"
+                      @click="suggestColor"
+                    />
+                  </UTooltip>
+                </div>
               </div>
             </div>
           </UFormField>
