@@ -30,9 +30,31 @@ const suggesting = ref(false)
 // Eyedropper: arm the live preview, then a click there sets bgColor.
 const picking = ref(false)
 const pickTainted = ref(false)
+const loadingForPicking = ref(false)
 
 function onPick(hex: string) {
   form.bgColor = hex
+}
+
+// Escape hatch for a tainted cross-origin URL logo: pull it through the
+// same-origin proxy into an uploaded File, which un-taints the canvas so the
+// pipette and Match work and the file persists via the existing upload path.
+async function loadForPicking() {
+  const url = previewSrc.value
+  if (!url) return
+  loadingForPicking.value = true
+  try {
+    const file = await loadImageForPicking(url)
+    if (fileObjectUrl.value) URL.revokeObjectURL(fileObjectUrl.value)
+    selectedFile.value = file
+    fileObjectUrl.value = URL.createObjectURL(file)
+    activeTab.value = 'upload'
+    pickTainted.value = false
+  } catch {
+    toast.add({ title: 'Could not load image for picking', description: 'The logo URL could not be fetched.', color: 'error' })
+  } finally {
+    loadingForPicking.value = false
+  }
 }
 
 watch(() => form.bgColor, (val) => {
@@ -267,6 +289,16 @@ watch(open, (val) => {
                   v-if="previewSrc"
                   class="ml-auto flex items-center gap-1.5"
                 >
+                  <UButton
+                    v-if="pickTainted"
+                    size="xs"
+                    variant="soft"
+                    color="primary"
+                    icon="i-lucide-download"
+                    label="Load image for picking"
+                    :loading="loadingForPicking"
+                    @click="loadForPicking"
+                  />
                   <UTooltip
                     :text="pickTainted
                       ? 'This logo can\'t be read for picking (cross-origin) — try uploading the file'
