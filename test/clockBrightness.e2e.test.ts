@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { setup, $fetch } from '@nuxt/test-utils/e2e'
+import { setup, $fetch, fetch } from '@nuxt/test-utils/e2e'
 import sharp from 'sharp'
 import { startFakePixoo } from './support/fakePixoo'
 
@@ -54,6 +54,26 @@ describe('Clock Brightness (e2e, fake Pixoo)', async () => {
     expect((await putSettings({ clockBrightness: 500 })).clockBrightness).toBe(100)
     expect((await putSettings({ clockBrightness: -3 })).clockBrightness).toBe(1)
     expect((await settings()).clockBrightness).toBe(1)
+  })
+
+  it('is left unchanged by a null clockBrightness', async () => {
+    await putSettings({ clockBrightness: 70 })
+
+    expect((await putSettings({ clockBrightness: null })).clockBrightness).toBe(70)
+    expect((await settings()).clockBrightness).toBe(70)
+  })
+
+  it('rejects a non-numeric clockBrightness with 400, keeping the saved value', async () => {
+    await putSettings({ clockBrightness: 72 })
+
+    const response = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clockBrightness: 'max' })
+    })
+
+    expect(response.status).toBe(400)
+    expect((await settings()).clockBrightness).toBe(72)
   })
 
   it('is applied on Clear, before switching to the clock', async () => {

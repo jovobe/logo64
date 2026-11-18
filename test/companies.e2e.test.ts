@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import sharp from 'sharp'
-import { setup, $fetch } from '@nuxt/test-utils/e2e'
+import { setup, $fetch, fetch } from '@nuxt/test-utils/e2e'
 
 // Isolate the server's data dir so the e2e run never touches real ./data.
 // Set before setup() so the spawned server process inherits it.
@@ -277,6 +277,60 @@ describe('companies API (e2e)', async () => {
       })
 
       expect(updated.brightness).toBe(30)
+    })
+
+    it('treats an empty multipart field as not provided: 100 on create, unchanged on update', async () => {
+      const created = await createMultipart('Empty Field Co', '')
+      expect(created.brightness).toBe(100)
+
+      await $fetch(`/api/companies/${created.id}`, { method: 'PUT', body: { brightness: 35 } })
+      const form = new FormData()
+      form.append('brightness', '')
+      const updated = await $fetch<Company>(`/api/companies/${created.id}`, { method: 'PUT', body: form })
+
+      expect(updated.brightness).toBe(35)
+    })
+
+    it('treats a JSON null as not provided: 100 on create, unchanged on update', async () => {
+      const created = await $fetch<Company>('/api/companies', {
+        method: 'POST',
+        body: { name: 'Null Co', bgColor: '#000000', brightness: null, logoUrl }
+      })
+      expect(created.brightness).toBe(100)
+
+      await $fetch(`/api/companies/${created.id}`, { method: 'PUT', body: { brightness: 45 } })
+      const updated = await $fetch<Company>(`/api/companies/${created.id}`, {
+        method: 'PUT',
+        body: { brightness: null }
+      })
+
+      expect(updated.brightness).toBe(45)
+    })
+
+    it('rejects a non-numeric Brightness on create and update with 400, changing nothing', async () => {
+      const before = await $fetch<Company[]>('/api/companies')
+      const form = new FormData()
+      form.append('name', 'Bad Brightness Co')
+      form.append('brightness', 'bright')
+      form.append('logo', new Blob([await squareRedPng()], { type: 'image/png' }), 'logo.png')
+      const badCreate = await fetch('/api/companies', { method: 'POST', body: form })
+      expect(badCreate.status).toBe(400)
+      expect(await $fetch<Company[]>('/api/companies')).toEqual(before)
+
+      const created = await createMultipart('Kept Brightness Co', '55')
+      const badJson = await fetch(`/api/companies/${created.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brightness: 'very' })
+      })
+      const badMultipartForm = new FormData()
+      badMultipartForm.append('brightness', 'abc')
+      const badMultipart = await fetch(`/api/companies/${created.id}`, { method: 'PUT', body: badMultipartForm })
+
+      expect(badJson.status).toBe(400)
+      expect(badMultipart.status).toBe(400)
+      const all = await $fetch<Company[]>('/api/companies')
+      expect(all.find(c => c.id === created.id)!.brightness).toBe(55)
     })
   })
 })

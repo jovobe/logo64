@@ -162,6 +162,33 @@ describe('Try on device (e2e, fake Pixoo)', async () => {
     expect(pixoo.commands).toEqual([])
   })
 
+  it('treats an empty or null Brightness as not provided, falling back to the Company\'s', async () => {
+    const company = await createCompany('Fallback Brightness Co')
+
+    const form = new FormData()
+    form.append('companyId', company.id)
+    form.append('brightness', '')
+    await tryDraft(form)
+    expect(pixoo.commands[0]).toMatchObject({ Command: 'Channel/SetBrightness', Brightness: 80 })
+    pixoo.reset()
+
+    await tryDraft({ companyId: company.id, brightness: null })
+    expect(pixoo.commands[0]).toMatchObject({ Command: 'Channel/SetBrightness', Brightness: 80 })
+  })
+
+  it('answers 400 for a non-numeric Brightness, without touching the device', async () => {
+    const company = await createCompany('Bad Try Brightness Co')
+
+    const response = await fetch('/api/pixoo/try', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ companyId: company.id, brightness: 'dim' })
+    })
+
+    expect(response.status).toBe(400)
+    expect(pixoo.commands).toEqual([])
+  })
+
   describe('Cancel Try', () => {
     it('Shows the returnTo Company again and puts it On Display', async () => {
       const shown = await createCompany('Returned To Co')

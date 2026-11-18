@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import type { H3Event } from 'h3'
 import { clampBorder } from '../../app/utils/letterboxRect'
-import { clampBrightness } from '../../app/utils/brightness'
 import type { CompanyRecord } from './companyStore'
 
 /**
  * Company fields as a form sent them, multipart (with an uploaded `logo`) or
  * JSON (with a `logoUrl`). Absent fields are `undefined`; numbers are clamped.
+ * A non-numeric Brightness is a 400.
  */
 export interface CompanyInput {
   multipart: boolean
@@ -30,7 +30,6 @@ export async function readCompanyInput(event: H3Event): Promise<CompanyInput> {
     const field = (name: string) => parts.find(p => p.name === name)?.data.toString('utf8')
 
     const borderRaw = field('border')
-    const brightnessRaw = field('brightness')
     const filePart = parts.find(p => p.name === 'logo')
     let image: Buffer | undefined
     if (filePart) {
@@ -47,7 +46,7 @@ export async function readCompanyInput(event: H3Event): Promise<CompanyInput> {
       name: field('name'),
       bgColor: field('bgColor'),
       border: borderRaw === undefined ? undefined : clampBorder(Number(borderRaw)),
-      brightness: brightnessRaw === undefined ? undefined : clampBrightness(Number(brightnessRaw)),
+      brightness: parseBrightnessInput(field('brightness')),
       companyId: field('companyId'),
       image
     }
@@ -58,9 +57,11 @@ export async function readCompanyInput(event: H3Event): Promise<CompanyInput> {
     logoUrl?: string
     bgColor?: string
     border?: number
-    brightness?: number
+    brightness?: unknown
     companyId?: string
   }>(event)) ?? {}
+  // Validated before fetching the image, so a bad value fails fast.
+  const brightness = parseBrightnessInput(body.brightness)
 
   let image: Buffer | undefined
   if (body.logoUrl?.trim()) {
@@ -81,7 +82,7 @@ export async function readCompanyInput(event: H3Event): Promise<CompanyInput> {
     name: body.name,
     bgColor: body.bgColor,
     border: body.border === undefined ? undefined : clampBorder(Number(body.border)),
-    brightness: body.brightness === undefined ? undefined : clampBrightness(Number(body.brightness)),
+    brightness,
     companyId: body.companyId,
     image
   }
