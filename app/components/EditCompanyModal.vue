@@ -1,17 +1,7 @@
 <script setup lang="ts">
 import { MAX_BORDER } from '../utils/letterboxRect'
 import { DEFAULT_BRIGHTNESS } from '../utils/brightness'
-
-interface Company {
-  id: string
-  name: string
-  bgColor: string
-  border: number
-  brightness: number
-  logoPath: string
-  createdAt: string
-  updatedAt: string
-}
+import type { Company, WithDeviceError } from '#shared/types/company'
 
 const props = defineProps<{ company: Company }>()
 const emit = defineEmits<{ updated: [company: Company], deleted: [id: string] }>()
@@ -173,7 +163,7 @@ async function submit() {
 
   loading.value = true
   try {
-    let result: Company & { deviceError?: string }
+    let result: WithDeviceError<Company>
 
     const hasNewLogoUrl = activeTab.value === 'url' && form.logoUrl.trim()
     const hasNewFile = activeTab.value === 'upload' && selectedFile.value
@@ -185,9 +175,9 @@ async function submit() {
       formData.append('border', String(form.border))
       formData.append('brightness', String(form.brightness))
       formData.append('logo', selectedFile.value!)
-      result = await $fetch<Company & { deviceError?: string }>(`/api/companies/${props.company.id}`, { method: 'PUT', body: formData })
+      result = await $fetch<WithDeviceError<Company>>(`/api/companies/${props.company.id}`, { method: 'PUT', body: formData })
     } else {
-      result = await $fetch<Company & { deviceError?: string }>(`/api/companies/${props.company.id}`, {
+      result = await $fetch<WithDeviceError<Company>>(`/api/companies/${props.company.id}`, {
         method: 'PUT',
         body: {
           name: form.name,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AppSettings } from '#shared/types/settings'
+import type { WithDeviceError } from '#shared/types/company'
 import { DEFAULT_BRIGHTNESS } from '../utils/brightness'
 
 const toast = useToast()
@@ -31,7 +32,7 @@ async function saveClockBrightness() {
   // A keyboard commit fires before the slider's v-model updates; let it land first.
   await nextTick()
   try {
-    const result = await $fetch<AppSettings & { deviceError?: string }>('/api/settings', {
+    const result = await $fetch<WithDeviceError<AppSettings>>('/api/settings', {
       method: 'PUT',
       body: { clockBrightness: clockBrightness.value }
     })

@@ -1,14 +1,5 @@
 <script setup lang="ts">
-interface Company {
-  id: string
-  name: string
-  bgColor: string
-  border: number
-  brightness: number
-  logoPath: string
-  createdAt: string
-  updatedAt: string
-}
+import type { Company } from '#shared/types/company'
 
 const { data: companies, refresh } = await useFetch<Company[]>('/api/companies')
 const { data: settings } = await useAppSettings()
