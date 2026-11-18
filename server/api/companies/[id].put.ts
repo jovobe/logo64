@@ -56,7 +56,7 @@ export default defineEventHandler(async (event) => {
     try {
       await showCompany(updated)
     } catch (err) {
-      return { ...updated, deviceError: err instanceof Error ? err.message : 'Device error' }
+      return { ...updated, deviceError: deviceErrorMessage(err) }
     }
   }
 

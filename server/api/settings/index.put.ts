@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
         await pixooClient.setBrightness(clockBrightness)
       } catch (error) {
         await settingsStore.setOnDisplay({ kind: 'unknown' })
-        deviceError = error instanceof Error ? error.message : 'Device error'
+        deviceError = deviceErrorMessage(error)
       }
     }
   }

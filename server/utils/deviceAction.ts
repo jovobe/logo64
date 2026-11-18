@@ -13,10 +13,7 @@ export async function runDeviceAction(commands: () => Promise<unknown>, onSucces
     await commands()
   } catch (error) {
     await settingsStore.setOnDisplay({ kind: 'unknown' })
-    throw createError({
-      statusCode: 502,
-      message: error instanceof Error ? error.message : 'Device error'
-    })
+    throw createError({ statusCode: 502, message: deviceErrorMessage(error) })
   }
   await settingsStore.setOnDisplay(onSuccess)
 }
