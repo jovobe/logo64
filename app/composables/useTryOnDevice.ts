@@ -1,18 +1,26 @@
+import { createTrySession } from '../utils/trySession'
+
 /** A form's draft as `POST /api/pixoo/try` takes it: JSON, or multipart with an uploaded `logo`. */
 export type TryDraft = Record<string, unknown> | FormData
 
+const device = {
+  try: (draft: TryDraft) => $fetch('/api/pixoo/try', { method: 'POST', body: draft }),
+  cancel: () => $fetch('/api/pixoo/try/cancel', { method: 'POST' }),
+  show: (companyId: string) => $fetch('/api/pixoo/show', { method: 'POST', body: { companyId } })
+}
+
 /**
  * Try on device for one form: Show the unsaved draft without saving it.
- * `tried` records that this form session put a Try on the device, so closing
- * or saving the form can wind it down:
+ * Closing or saving the form winds down a Try this form session put on the device:
  * - `cancelTry()` (Cancel/close) restores what was On Display before the Try;
  * - `keepTry(companyId)` (after a successful Save) Shows the saved Company.
- * Both are no-ops when the session did not Try. `reset()` starts a new session.
+ * Both are no-ops when the session did not Try, and wait for a Try still in
+ * flight. `reset()` starts a new session.
  */
 export function useTryOnDevice() {
   const toast = useToast()
   const trying = ref(false)
-  const tried = ref(false)
+  let session = createTrySession(device)
 
   function toastError(title: string, err: unknown) {
     toast.add({
@@ -26,8 +34,7 @@ export function useTryOnDevice() {
   async function tryOnDevice(draft: TryDraft) {
     trying.value = true
     try {
-      await $fetch('/api/pixoo/try', { method: 'POST', body: draft })
-      tried.value = true
+      await session.tryDraft(draft)
     } catch (err: unknown) {
       toastError('Try on device failed', err)
     } finally {
@@ -36,12 +43,10 @@ export function useTryOnDevice() {
     }
   }
 
-  /** End the session's Try by running `request`. Clears `tried` synchronously, so a following `reset()` cannot lose it. */
-  async function windDown(request: () => Promise<unknown>, failureTitle: string) {
-    if (!tried.value) return
-    tried.value = false
+  /** End the current session. It is captured synchronously, so a following `reset()` cannot lose it. */
+  async function windDown(end: Promise<void>, failureTitle: string) {
     try {
-      await request()
+      await end
     } catch (err: unknown) {
       toastError(failureTitle, err)
     } finally {
@@ -50,16 +55,16 @@ export function useTryOnDevice() {
   }
 
   function cancelTry() {
-    return windDown(() => $fetch('/api/pixoo/try/cancel', { method: 'POST' }), 'Restoring the display failed')
+    return windDown(session.cancel(), 'Restoring the display failed')
   }
 
   function keepTry(companyId: string) {
-    return windDown(() => $fetch('/api/pixoo/show', { method: 'POST', body: { companyId } }), 'Showing the saved Company failed')
+    return windDown(session.keep(companyId), 'Showing the saved Company failed')
   }
 
   function reset() {
-    tried.value = false
+    session = createTrySession(device)
   }
 
-  return { trying, tried, tryOnDevice, cancelTry, keepTry, reset }
+  return { trying, tryOnDevice, cancelTry, keepTry, reset }
 }
