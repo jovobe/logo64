@@ -40,11 +40,17 @@ export function createSettingsStore(dataDir: string) {
     await update({ onDisplay })
   }
 
-  /** A Company was deleted: if it was On Display, the app no longer knows what is. */
+  /**
+   * A Company was deleted: if it was On Display, or a Try's returnTo, the app
+   * no longer knows what that is.
+   */
   async function forgetCompany(companyId: string): Promise<void> {
     const { onDisplay } = read()
-    if (onDisplay.kind === 'company' && onDisplay.companyId === companyId) {
+    const isDeleted = (d: OnDisplay) => d.kind === 'company' && d.companyId === companyId
+    if (isDeleted(onDisplay)) {
       await setOnDisplay({ kind: 'unknown' })
+    } else if (onDisplay.kind === 'try' && isDeleted(onDisplay.returnTo)) {
+      await setOnDisplay({ kind: 'try', returnTo: { kind: 'unknown' } })
     }
   }
 
