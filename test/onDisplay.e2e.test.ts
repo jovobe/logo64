@@ -115,13 +115,16 @@ describe('On Display (e2e, fake Pixoo)', async () => {
   })
 
   // Last: restarts the server under test.
-  it('survives a server restart', async () => {
+  it('survives a server restart, as does the Clock Brightness', async () => {
     const company = await createCompany('Persisted Co')
     await show(company.id)
+    await $fetch('/api/settings', { method: 'PUT', body: { clockBrightness: 37 } })
 
     await stopServer()
     await startServer()
 
-    expect(await onDisplay()).toEqual({ kind: 'company', companyId: company.id })
+    const settings = await $fetch<{ onDisplay: OnDisplay, clockBrightness: number }>('/api/settings')
+    expect(settings.onDisplay).toEqual({ kind: 'company', companyId: company.id })
+    expect(settings.clockBrightness).toBe(37)
   })
 })
