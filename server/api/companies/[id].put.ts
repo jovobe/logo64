@@ -1,4 +1,5 @@
 import { clampBorder } from '../../../app/utils/letterboxRect'
+import { clampBrightness } from '../../../app/utils/brightness'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')!
@@ -7,6 +8,7 @@ export default defineEventHandler(async (event) => {
   let name: string | undefined
   let bgColor: string | undefined
   let border: number | undefined
+  let brightness: number | undefined
   let newImageBuffer: Buffer | undefined
 
   if (contentType.includes('multipart/form-data')) {
@@ -17,6 +19,8 @@ export default defineEventHandler(async (event) => {
     bgColor = parts.find(p => p.name === 'bgColor')?.data.toString('utf8')
     const borderRaw = parts.find(p => p.name === 'border')?.data.toString('utf8')
     if (borderRaw !== undefined) border = clampBorder(Number(borderRaw))
+    const brightnessRaw = parts.find(p => p.name === 'brightness')?.data.toString('utf8')
+    if (brightnessRaw !== undefined) brightness = clampBrightness(Number(brightnessRaw))
     const filePart = parts.find(p => p.name === 'logo')
 
     if (filePart) {
@@ -28,10 +32,11 @@ export default defineEventHandler(async (event) => {
       newImageBuffer = Buffer.from(filePart.data)
     }
   } else {
-    const body = await readBody<{ name?: string, bgColor?: string, border?: number, logoUrl?: string }>(event)
+    const body = await readBody<{ name?: string, bgColor?: string, border?: number, brightness?: number, logoUrl?: string }>(event)
     name = body.name
     bgColor = body.bgColor
     if (body.border !== undefined) border = clampBorder(Number(body.border))
+    if (body.brightness !== undefined) brightness = clampBrightness(Number(body.brightness))
 
     if (body.logoUrl?.trim()) {
       try {
@@ -58,6 +63,8 @@ export default defineEventHandler(async (event) => {
   // records that never stored one (see below).
   let originalToPersist: Buffer | undefined = newImageBuffer
 
+  // Brightness is a property of the device, not of the Logo's pixels, so it never
+  // triggers reprocessing.
   const logoChanged = !!newImageBuffer
   const bgColorChanged = bgColor !== undefined && bgColor !== existing.bgColor
   const borderChanged = border !== undefined && border !== existing.border
@@ -96,6 +103,7 @@ export default defineEventHandler(async (event) => {
     name: name?.trim(),
     bgColor,
     border,
+    brightness,
     thumbnail,
     pixooHex,
     original: originalToPersist

@@ -1,5 +1,7 @@
 import { mkdtempSync, rmSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import sharp from 'sharp'
@@ -10,7 +12,16 @@ import { setup, $fetch } from '@nuxt/test-utils/e2e'
 const dataDir = mkdtempSync(join(tmpdir(), 'pixoo-e2e-'))
 process.env.PIXOO_DATA_DIR = dataDir
 
-afterAll(() => {
+// Serves a logo for JSON (`logoUrl`) creates, so they don't depend on the internet.
+const logoServer = createServer(async (_req, res) => {
+  res.writeHead(200, { 'Content-Type': 'image/png' })
+  res.end(await squareRedPng())
+})
+await new Promise<void>(resolve => logoServer.listen(0, '127.0.0.1', resolve))
+const logoUrl = `http://127.0.0.1:${(logoServer.address() as AddressInfo).port}/logo.png`
+
+afterAll(async () => {
+  await new Promise(resolve => logoServer.close(resolve))
   rmSync(dataDir, { recursive: true, force: true })
 })
 
@@ -18,6 +29,7 @@ interface Company {
   id: string
   bgColor: string
   border: number
+  brightness: number
   pixooHex: string
 }
 
@@ -193,5 +205,78 @@ describe('companies API (e2e)', async () => {
     })
 
     expect(created.border).toBe(24)
+  })
+
+  describe('Brightness', () => {
+    async function createMultipart(name: string, brightness?: string): Promise<Company> {
+      const form = new FormData()
+      form.append('name', name)
+      form.append('bgColor', '#000000')
+      if (brightness !== undefined) form.append('brightness', brightness)
+      form.append('logo', new Blob([await squareRedPng()], { type: 'image/png' }), 'logo.png')
+      return $fetch<Company>('/api/companies', { method: 'POST', body: form })
+    }
+
+    it('defaults a new Company to 100', async () => {
+      const created = await createMultipart('Default Brightness Co')
+
+      expect(created.brightness).toBe(100)
+    })
+
+    it('accepts a multipart Brightness on create, rounded', async () => {
+      const created = await createMultipart('Dim Co', '39.6')
+
+      expect(created.brightness).toBe(40)
+      const all = await $fetch<Company[]>('/api/companies')
+      expect(all.find(c => c.id === created.id)!.brightness).toBe(40)
+    })
+
+    it('clamps an out-of-range Brightness on create (JSON body)', async () => {
+      const tooLow = await $fetch<Company>('/api/companies', {
+        method: 'POST',
+        body: { name: 'Too Low', bgColor: '#000000', brightness: 0, logoUrl }
+      })
+      const tooHigh = await $fetch<Company>('/api/companies', {
+        method: 'POST',
+        body: { name: 'Too High', bgColor: '#000000', brightness: 250, logoUrl }
+      })
+
+      expect(tooLow.brightness).toBe(1)
+      expect(tooHigh.brightness).toBe(100)
+    })
+
+    it('updates Brightness from a JSON body without rerunning the Logo pipeline', async () => {
+      const created = await createMultipart('Edit Brightness Co')
+
+      const updated = await $fetch<Company>(`/api/companies/${created.id}`, {
+        method: 'PUT',
+        body: { brightness: -5 }
+      })
+
+      expect(updated.brightness).toBe(1)
+      expect(updated.pixooHex).toBe(created.pixooHex)
+    })
+
+    it('updates Brightness from a multipart body, rounded and clamped', async () => {
+      const created = await createMultipart('Multipart Brightness Co', '50')
+
+      const form = new FormData()
+      form.append('brightness', '100.4')
+      const updated = await $fetch<Company>(`/api/companies/${created.id}`, { method: 'PUT', body: form })
+
+      expect(updated.brightness).toBe(100)
+      expect(updated.pixooHex).toBe(created.pixooHex)
+    })
+
+    it('leaves Brightness unchanged when an update does not mention it', async () => {
+      const created = await createMultipart('Keep Brightness Co', '30')
+
+      const updated = await $fetch<Company>(`/api/companies/${created.id}`, {
+        method: 'PUT',
+        body: { name: 'Renamed' }
+      })
+
+      expect(updated.brightness).toBe(30)
+    })
   })
 })

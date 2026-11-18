@@ -23,13 +23,14 @@ interface Company {
   pixooHex: string
 }
 
-async function createCompany(name: string): Promise<Company> {
+async function createCompany(name: string, brightness?: number): Promise<Company> {
   const png = await sharp({ create: { width: 64, height: 64, channels: 3, background: { r: 255, g: 0, b: 0 } } })
     .png()
     .toBuffer()
   const form = new FormData()
   form.append('name', name)
   form.append('bgColor', '#000000')
+  if (brightness !== undefined) form.append('brightness', String(brightness))
   form.append('logo', new Blob([png], { type: 'image/png' }), 'logo.png')
   return $fetch<Company>('/api/companies', { method: 'POST', body: form })
 }
@@ -39,13 +40,14 @@ describe('device actions (e2e, fake Pixoo)', async () => {
 
   beforeEach(() => pixoo.reset())
 
-  it('Show resets the GIF id, then sends the Company\'s Logo', async () => {
-    const company = await createCompany('Show Co')
+  it('Show applies the Company\'s Brightness, resets the GIF id, then sends its Logo', async () => {
+    const company = await createCompany('Show Co', 35)
 
     await $fetch('/api/pixoo/show', { method: 'POST', body: { companyId: company.id } })
 
-    expect(pixoo.commandNames()).toEqual(['Draw/ResetHttpGifId', 'Draw/SendHttpGif'])
-    expect(pixoo.commands[1]).toMatchObject({
+    expect(pixoo.commandNames()).toEqual(['Channel/SetBrightness', 'Draw/ResetHttpGifId', 'Draw/SendHttpGif'])
+    expect(pixoo.commands[0]).toEqual({ Command: 'Channel/SetBrightness', Brightness: 35 })
+    expect(pixoo.commands[2]).toMatchObject({
       PicWidth: 64,
       PicData: Buffer.from(company.pixooHex, 'hex').toString('base64')
     })
@@ -68,6 +70,20 @@ describe('device actions (e2e, fake Pixoo)', async () => {
     })
 
     expect(response.status).toBe(502)
-    expect(pixoo.commandNames()).toEqual(['Draw/ResetHttpGifId'])
+    expect(pixoo.commandNames()).toEqual(['Channel/SetBrightness', 'Draw/ResetHttpGifId'])
+  })
+
+  it('Show sends nothing further when setting the Brightness fails', async () => {
+    const company = await createCompany('Dark Co')
+    pixoo.failOn('Channel/SetBrightness', { message: 'Brightness rejected' })
+
+    const response = await fetch('/api/pixoo/show', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ companyId: company.id })
+    })
+
+    expect(response.status).toBe(502)
+    expect(pixoo.commandNames()).toEqual(['Channel/SetBrightness'])
   })
 })

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { MAX_BORDER } from '../utils/letterboxRect'
+import { DEFAULT_BRIGHTNESS } from '../utils/brightness'
 
 interface Company {
   id: string
   name: string
   bgColor: string
   border: number
+  brightness: number
   logoPath: string
   createdAt: string
   updatedAt: string
@@ -27,7 +29,8 @@ const form = reactive({
   name: props.company.name,
   logoUrl: '',
   bgColor: props.company.bgColor,
-  border: props.company.border ?? 0
+  border: props.company.border ?? 0,
+  brightness: props.company.brightness ?? DEFAULT_BRIGHTNESS
 })
 
 // Preview from the pristine original (not the baked thumbnail) so the canvas can
@@ -119,6 +122,7 @@ function resetForm() {
   form.logoUrl = ''
   form.bgColor = props.company.bgColor
   form.border = props.company.border ?? 0
+  form.brightness = props.company.brightness ?? DEFAULT_BRIGHTNESS
   hexInput.value = props.company.bgColor
   error.value = ''
   picking.value = false
@@ -155,6 +159,7 @@ async function submit() {
       formData.append('name', form.name)
       formData.append('bgColor', form.bgColor)
       formData.append('border', String(form.border))
+      formData.append('brightness', String(form.brightness))
       formData.append('logo', selectedFile.value!)
       result = await $fetch<Company>(`/api/companies/${props.company.id}`, { method: 'PUT', body: formData })
     } else {
@@ -164,6 +169,7 @@ async function submit() {
           name: form.name,
           bgColor: form.bgColor,
           border: form.border,
+          brightness: form.brightness,
           ...(hasNewLogoUrl ? { logoUrl: form.logoUrl } : {})
         }
       })
@@ -375,6 +381,8 @@ watch(open, () => {
               Breathing room around the logo, in panel pixels.
             </p>
           </div>
+
+          <BrightnessField v-model="form.brightness" />
 
           <UAlert
             v-if="error"

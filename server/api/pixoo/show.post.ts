@@ -11,6 +11,8 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
+    // Brightness first, so the Logo never appears at the previous Company's level.
+    await pixooClient.setBrightness(company.brightness)
     await pixooClient.showLogo(company.pixooHex)
     return { success: true }
   } catch (error) {

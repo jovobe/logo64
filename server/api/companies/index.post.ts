@@ -1,4 +1,5 @@
 import { clampBorder } from '../../../app/utils/letterboxRect'
+import { clampBrightness, DEFAULT_BRIGHTNESS } from '../../../app/utils/brightness'
 
 export default defineEventHandler(async (event) => {
   const contentType = getHeader(event, 'content-type') ?? ''
@@ -6,6 +7,7 @@ export default defineEventHandler(async (event) => {
   let name: string | undefined
   let bgColor: string | undefined
   let border = 0
+  let brightness = DEFAULT_BRIGHTNESS
   let imageBuffer: Buffer
 
   if (contentType.includes('multipart/form-data')) {
@@ -15,6 +17,8 @@ export default defineEventHandler(async (event) => {
     name = parts.find(p => p.name === 'name')?.data.toString('utf8')
     bgColor = parts.find(p => p.name === 'bgColor')?.data.toString('utf8')
     border = clampBorder(Number(parts.find(p => p.name === 'border')?.data.toString('utf8')))
+    const brightnessRaw = parts.find(p => p.name === 'brightness')?.data.toString('utf8')
+    if (brightnessRaw !== undefined) brightness = clampBrightness(Number(brightnessRaw))
     const filePart = parts.find(p => p.name === 'logo')
 
     if (!name?.trim()) throw createError({ statusCode: 400, message: 'name is required' })
@@ -31,11 +35,12 @@ export default defineEventHandler(async (event) => {
 
     imageBuffer = Buffer.from(filePart.data)
   } else {
-    const body = await readBody<{ name?: string, logoUrl?: string, bgColor?: string, border?: number }>(event)
+    const body = await readBody<{ name?: string, logoUrl?: string, bgColor?: string, border?: number, brightness?: number }>(event)
 
     name = body.name
     bgColor = body.bgColor
     border = clampBorder(Number(body.border))
+    if (body.brightness !== undefined) brightness = clampBrightness(Number(body.brightness))
 
     if (!name?.trim()) throw createError({ statusCode: 400, message: 'name is required' })
     if (!body.logoUrl?.trim()) throw createError({ statusCode: 400, message: 'logoUrl is required' })
@@ -67,6 +72,7 @@ export default defineEventHandler(async (event) => {
     name: name!.trim(),
     bgColor: bgColor ?? '#000000',
     border,
+    brightness,
     thumbnail,
     pixooHex,
     original: imageBuffer
