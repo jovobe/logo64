@@ -27,6 +27,7 @@ async function callDevice(command: string, payload: Record<string, unknown> = {}
 
 export const pixooClient = {
   clearDisplay: () => callDevice('Channel/SetIndex', { SelectIndex: 0 }),
+  setBrightness: (brightness: number) => callDevice('Channel/SetBrightness', { Brightness: brightness }),
   showLogo: async (hexString: string) => {
     await callDevice('Draw/ResetHttpGifId')
     const picData = Buffer.from(hexString, 'hex').toString('base64')

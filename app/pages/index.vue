@@ -4,6 +4,7 @@ interface Company {
   name: string
   bgColor: string
   border: number
+  brightness: number
   logoPath: string
   createdAt: string
   updatedAt: string
@@ -102,6 +103,10 @@ function onCompanyDeleted(_id: string) {
               :style="{ backgroundColor: company.bgColor }"
               :title="company.bgColor"
             />
+            <span
+              class="flex-shrink-0 font-mono text-xs text-muted"
+              title="Brightness"
+            >☀ {{ company.brightness }}%</span>
             <span class="text-sm font-medium truncate">{{ company.name }}</span>
             <UBadge
               v-if="isOnDisplay(company)"

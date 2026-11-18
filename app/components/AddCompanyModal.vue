@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { MAX_BORDER } from '../utils/letterboxRect'
+import { DEFAULT_BRIGHTNESS } from '../utils/brightness'
 
 const emit = defineEmits<{ added: [] }>()
 
@@ -14,7 +15,8 @@ const form = reactive({
   name: '',
   logoUrl: '',
   bgColor: '#000000',
-  border: 0
+  border: 0,
+  brightness: DEFAULT_BRIGHTNESS
 })
 
 const previewSrc = computed(() =>
@@ -97,6 +99,7 @@ function resetForm() {
   form.logoUrl = ''
   form.bgColor = '#000000'
   form.border = 0
+  form.brightness = DEFAULT_BRIGHTNESS
   hexInput.value = '#000000'
   error.value = ''
   picking.value = false
@@ -126,7 +129,7 @@ async function submit() {
     try {
       await $fetch('/api/companies', {
         method: 'POST',
-        body: { name: form.name, logoUrl: form.logoUrl, bgColor: form.bgColor, border: form.border }
+        body: { name: form.name, logoUrl: form.logoUrl, bgColor: form.bgColor, border: form.border, brightness: form.brightness }
       })
       toast.add({ title: 'Company added', color: 'success' })
       open.value = false
@@ -155,6 +158,7 @@ async function submit() {
       formData.append('name', form.name)
       formData.append('bgColor', form.bgColor)
       formData.append('border', String(form.border))
+      formData.append('brightness', String(form.brightness))
       formData.append('logo', selectedFile.value)
 
       await $fetch('/api/companies', {
@@ -346,6 +350,8 @@ watch(open, (val) => {
               Breathing room around the logo, in panel pixels.
             </p>
           </div>
+
+          <BrightnessField v-model="form.brightness" />
 
           <UAlert
             v-if="error"
