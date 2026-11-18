@@ -1,22 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import sharp from 'sharp'
 import { setup, $fetch, fetch } from '@nuxt/test-utils/e2e'
-import { startFakePixoo } from './support/fakePixoo'
+import { startDeviceTestEnv } from './support/deviceTestEnv'
 
-// Isolated data dir and a fake device, both set before setup() so the spawned
-// server process inherits them.
-const dataDir = mkdtempSync(join(tmpdir(), 'pixoo-e2e-try-'))
-process.env.PIXOO_DATA_DIR = dataDir
-const pixoo = await startFakePixoo()
-process.env.PIXOO_IP = pixoo.address
-
-afterAll(async () => {
-  await pixoo.close()
-  rmSync(dataDir, { recursive: true, force: true })
-})
+const pixoo = await startDeviceTestEnv('try')
 
 interface Company {
   id: string
