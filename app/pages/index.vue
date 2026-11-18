@@ -10,17 +10,17 @@ function isOnDisplay(company: Company) {
   return onDisplay?.kind === 'company' && onDisplay.companyId === company.id
 }
 
-const pushing = ref<string | null>(null)
+const showing = ref<string | null>(null)
 
-async function showOnPixoo(company: Company) {
-  pushing.value = company.id
+async function showCompany(company: Company) {
+  showing.value = company.id
   try {
     await $fetch('/api/pixoo/show', { method: 'POST', body: { companyId: company.id } })
-    toast.add({ title: `${company.name} sent to Pixoo`, color: 'success' })
+    toast.add({ title: `${company.name} shown on the display`, color: 'success' })
   } catch (err: unknown) {
-    toast.add({ title: fetchErrorMessage(err, 'Failed to push to Pixoo'), color: 'error' })
+    toast.add({ title: fetchErrorMessage(err, 'Failed to show on the display'), color: 'error' })
   } finally {
-    pushing.value = null
+    showing.value = null
     refreshAppSettings()
   }
 }
@@ -114,9 +114,9 @@ function onCompanyDeleted(_id: string) {
               variant="ghost"
               icon="i-lucide-monitor"
               label="Show"
-              :loading="pushing === company.id"
+              :loading="showing === company.id"
               class="flex-1 justify-start"
-              @click="showOnPixoo(company)"
+              @click="showCompany(company)"
             />
             <EditCompanyModal
               :company="company"
