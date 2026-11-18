@@ -53,10 +53,13 @@ describe('device actions (e2e, fake Pixoo)', async () => {
     })
   })
 
-  it('Clear switches the device to the clock channel', async () => {
+  it('Clear applies the default Clock Brightness, then switches the device to the clock channel', async () => {
     await $fetch('/api/pixoo/clear', { method: 'POST' })
 
-    expect(pixoo.commands).toEqual([{ Command: 'Channel/SetIndex', SelectIndex: 0 }])
+    expect(pixoo.commands).toEqual([
+      { Command: 'Channel/SetBrightness', Brightness: 100 },
+      { Command: 'Channel/SetIndex', SelectIndex: 0 }
+    ])
   })
 
   it('Show reports a device error and stops when a command fails', async () => {

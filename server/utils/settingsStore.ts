@@ -1,9 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DEFAULT_BRIGHTNESS } from '../../app/utils/brightness'
 import type { AppSettings, OnDisplay } from '#shared/types/settings'
 
 const DEFAULTS: AppSettings = {
-  onDisplay: { kind: 'unknown' }
+  onDisplay: { kind: 'unknown' },
+  clockBrightness: DEFAULT_BRIGHTNESS
 }
 
 /**
