@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AppSettings } from '#shared/types/settings'
-import { DEFAULT_BRIGHTNESS, MAX_BRIGHTNESS, MIN_BRIGHTNESS } from '../utils/brightness'
+import { DEFAULT_BRIGHTNESS } from '../utils/brightness'
 
 const toast = useToast()
 const { data: settings } = await useAppSettings()
@@ -72,23 +72,13 @@ async function saveClockBrightness() {
       />
 
       <template #content>
-        <div class="w-64 p-4 space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-sm font-medium text-highlighted">Clock Brightness</label>
-            <span class="font-mono text-xs text-muted">{{ clockBrightness }}%</span>
-          </div>
-          <USlider
-            v-model="clockBrightness"
-            :min="MIN_BRIGHTNESS"
-            :max="MAX_BRIGHTNESS"
-            :step="1"
-            aria-label="Clock Brightness"
-            @change="saveClockBrightness"
-          />
-          <p class="text-xs text-muted">
-            The display's backlight whenever it is cleared to the clock.
-          </p>
-        </div>
+        <BrightnessField
+          v-model="clockBrightness"
+          class="w-64 p-4"
+          label="Clock Brightness"
+          hint="The display's backlight whenever it is cleared to the clock."
+          @change="saveClockBrightness"
+        />
       </template>
     </UPopover>
   </UFieldGroup>
