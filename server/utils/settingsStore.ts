@@ -56,5 +56,3 @@ export function createSettingsStore(dataDir: string) {
 
   return { get, update, setOnDisplay, forgetCompany }
 }
-
-export type SettingsStore = ReturnType<typeof createSettingsStore>
