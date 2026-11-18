@@ -29,7 +29,7 @@ The app-wide backlight level applied when the display is Cleared.
 _Avoid_: Default brightness, idle brightness
 
 **On Display**:
-What the app last put on the device: a Company, the clock, or unknown. It reflects only what this app sent, not changes made from elsewhere.
+What the app last put on the device: a Company, the clock, a Try, or unknown. A Try also remembers what was On Display before it began, so cancelling it can return there. It reflects only what this app sent, not changes made from elsewhere.
 _Avoid_: Current logo, active company
 
 **Try**:

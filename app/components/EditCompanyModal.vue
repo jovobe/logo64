@@ -1,15 +1,7 @@
 <script setup lang="ts">
 import { MAX_BORDER } from '../utils/letterboxRect'
-
-interface Company {
-  id: string
-  name: string
-  bgColor: string
-  border: number
-  logoPath: string
-  createdAt: string
-  updatedAt: string
-}
+import { DEFAULT_BRIGHTNESS } from '../utils/brightness'
+import type { Company, WithDeviceError } from '#shared/types/company'
 
 const props = defineProps<{ company: Company }>()
 const emit = defineEmits<{ updated: [company: Company], deleted: [id: string] }>()
@@ -27,7 +19,8 @@ const form = reactive({
   name: props.company.name,
   logoUrl: '',
   bgColor: props.company.bgColor,
-  border: props.company.border ?? 0
+  border: props.company.border ?? 0,
+  brightness: props.company.brightness ?? DEFAULT_BRIGHTNESS
 })
 
 // Preview from the pristine original (not the baked thumbnail) so the canvas can
@@ -44,6 +37,29 @@ const previewSrc = computed(() => {
 })
 
 const toast = useToast()
+const { trying, tryOnDevice, cancelTry, keepTry, reset: resetTry } = useTryOnDevice()
+
+// The form's current values as Try takes them. Without a new logo, Try uses
+// the Company's stored original.
+function tryDraft(): TryDraft {
+  const settings = { companyId: props.company.id, bgColor: form.bgColor, border: form.border, brightness: form.brightness }
+  if (activeTab.value === 'upload' && selectedFile.value) {
+    const formData = new FormData()
+    formData.append('companyId', settings.companyId)
+    formData.append('bgColor', settings.bgColor)
+    formData.append('border', String(settings.border))
+    formData.append('brightness', String(settings.brightness))
+    formData.append('logo', selectedFile.value)
+    return formData
+  }
+  const logoUrl = activeTab.value === 'url' ? form.logoUrl.trim() : ''
+  return logoUrl ? { ...settings, logoUrl } : settings
+}
+
+function tryIt() {
+  error.value = ''
+  return tryOnDevice(tryDraft())
+}
 
 const PRESET_COLORS = ['#000000', '#ffffff', '#111827', '#f3f4f6', '#374151'] as const
 const hexInput = ref(form.bgColor)
@@ -119,6 +135,7 @@ function resetForm() {
   form.logoUrl = ''
   form.bgColor = props.company.bgColor
   form.border = props.company.border ?? 0
+  form.brightness = props.company.brightness ?? DEFAULT_BRIGHTNESS
   hexInput.value = props.company.bgColor
   error.value = ''
   picking.value = false
@@ -127,6 +144,7 @@ function resetForm() {
   selectedFile.value = null
   activeTab.value = 'url'
   confirmDelete.value = false
+  resetTry()
 }
 
 function onFileChange(event: Event) {
@@ -145,7 +163,7 @@ async function submit() {
 
   loading.value = true
   try {
-    let result: Company
+    let result: WithDeviceError<Company>
 
     const hasNewLogoUrl = activeTab.value === 'url' && form.logoUrl.trim()
     const hasNewFile = activeTab.value === 'upload' && selectedFile.value
@@ -155,27 +173,34 @@ async function submit() {
       formData.append('name', form.name)
       formData.append('bgColor', form.bgColor)
       formData.append('border', String(form.border))
+      formData.append('brightness', String(form.brightness))
       formData.append('logo', selectedFile.value!)
-      result = await $fetch<Company>(`/api/companies/${props.company.id}`, { method: 'PUT', body: formData })
+      result = await $fetch<WithDeviceError<Company>>(`/api/companies/${props.company.id}`, { method: 'PUT', body: formData })
     } else {
-      result = await $fetch<Company>(`/api/companies/${props.company.id}`, {
+      result = await $fetch<WithDeviceError<Company>>(`/api/companies/${props.company.id}`, {
         method: 'PUT',
         body: {
           name: form.name,
           bgColor: form.bgColor,
           border: form.border,
+          brightness: form.brightness,
           ...(hasNewLogoUrl ? { logoUrl: form.logoUrl } : {})
         }
       })
     }
 
-    toast.add({ title: 'Company updated', color: 'success' })
+    // Saving the On Display Company re-Shows it; the save stands even if that fails.
+    const { deviceError, ...company } = result
+    if (deviceError) {
+      toast.add({ title: 'Company updated, but the display was not refreshed', description: deviceError, color: 'warning' })
+    } else {
+      toast.add({ title: 'Company updated', color: 'success' })
+    }
+    await keepTry(company.id)
     open.value = false
-    emit('updated', result)
+    emit('updated', company)
   } catch (err: unknown) {
-    error.value = (err as { data?: { message?: string } })?.data?.message
-      || (err as { message?: string })?.message
-      || 'Something went wrong'
+    error.value = fetchErrorMessage(err, 'Something went wrong')
   } finally {
     loading.value = false
   }
@@ -189,9 +214,7 @@ async function doDelete() {
     open.value = false
     emit('deleted', props.company.id)
   } catch (err: unknown) {
-    error.value = (err as { data?: { message?: string } })?.data?.message
-      || (err as { message?: string })?.message
-      || 'Delete failed'
+    error.value = fetchErrorMessage(err, 'Delete failed')
   } finally {
     deleting.value = false
   }
@@ -200,7 +223,10 @@ async function doDelete() {
 // Re-seed from the (possibly refreshed) company on every open, and clear
 // transient state on close. Seeding only at setup/close left the form showing
 // stale values after a save, since the reused instance never re-read props.
-watch(open, () => {
+// Closing without saving after a Try restores the display; a successful save
+// has already ended the Try via keepTry().
+watch(open, (val) => {
+  if (!val) void cancelTry()
   resetForm()
 })
 </script>
@@ -376,6 +402,8 @@ watch(open, () => {
             </p>
           </div>
 
+          <BrightnessField v-model="form.brightness" />
+
           <UAlert
             v-if="error"
             color="error"
@@ -418,6 +446,15 @@ watch(open, () => {
             @click="confirmDelete = true"
           />
           <div class="flex gap-2">
+            <UButton
+              label="Try on device"
+              icon="i-lucide-monitor-play"
+              color="neutral"
+              variant="outline"
+              :loading="trying"
+              :disabled="loading"
+              @click="tryIt"
+            />
             <UButton
               label="Cancel"
               color="neutral"

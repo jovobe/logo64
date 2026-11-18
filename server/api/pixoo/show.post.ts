@@ -10,13 +10,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'Company not found' })
   }
 
-  try {
-    await pixooClient.showLogo(company.pixooHex)
-    return { success: true }
-  } catch (error) {
-    throw createError({
-      statusCode: 502,
-      message: error instanceof Error ? error.message : 'Device error'
-    })
-  }
+  await showCompany(company)
+  return { success: true }
 })

@@ -10,24 +10,6 @@ useHead({
     lang: 'en'
   }
 })
-
-const toast = useToast()
-const clearing = ref(false)
-
-async function clearDisplay() {
-  clearing.value = true
-  try {
-    await $fetch('/api/pixoo/clear', { method: 'POST' })
-    toast.add({ title: 'Display cleared', color: 'success' })
-  } catch (error: unknown) {
-    const msg = (error as { data?: { message?: string }, message?: string })?.data?.message
-      || (error as { message?: string })?.message
-      || 'Unknown error'
-    toast.add({ title: 'Failed to clear display', description: msg, color: 'error' })
-  } finally {
-    clearing.value = false
-  }
-}
 </script>
 
 <template>
@@ -40,16 +22,7 @@ async function clearDisplay() {
       </template>
 
       <template #right>
-        <UTooltip text="Clear display">
-          <UButton
-            icon="i-lucide-monitor-x"
-            color="neutral"
-            variant="ghost"
-            :loading="clearing"
-            aria-label="Clear display"
-            @click="clearDisplay"
-          />
-        </UTooltip>
+        <ClearControl />
 
         <UColorModeButton />
       </template>

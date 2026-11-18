@@ -40,6 +40,16 @@ describe('pixooClient.clearDisplay', () => {
     )
   })
 
+  it('targets the port given in PIXOO_IP when it is host:port', async () => {
+    process.env.PIXOO_IP = '127.0.0.1:41234'
+    mockFetch.mockResolvedValue(mockResponse({ ReturnCode: 0, ReturnMessage: '' }))
+    await pixooClient.clearDisplay()
+    expect(mockFetch).toHaveBeenCalledWith(
+      'http://127.0.0.1:41234/divoom_api',
+      expect.anything()
+    )
+  })
+
   it('sends Channel/SetIndex with SelectIndex 0 as a JSON body', async () => {
     mockFetch.mockResolvedValue(mockResponse({ ReturnCode: 0, ReturnMessage: '' }))
     await pixooClient.clearDisplay()

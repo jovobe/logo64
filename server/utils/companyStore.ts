@@ -1,12 +1,15 @@
 import { mkdirSync, readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { DEFAULT_BRIGHTNESS } from '../../app/utils/brightness'
 
 export interface CompanyRecord {
   id: string
   name: string
   bgColor: string
   border: number
+  /** Device backlight while Shown, 1–100. */
+  brightness: number
   logoPath: string
   originalPath: string
   pixooHex: string
@@ -18,6 +21,7 @@ type CreateInput = {
   name: string
   bgColor?: string
   border?: number
+  brightness?: number
   thumbnail: Buffer
   pixooHex: string
   original: Buffer
@@ -27,6 +31,7 @@ type UpdateInput = {
   name?: string
   bgColor?: string
   border?: number
+  brightness?: number
   thumbnail?: Buffer
   pixooHex?: string
   original?: Buffer
@@ -42,7 +47,9 @@ export function createCompanyStore(dataDir: string) {
 
   function readAll(): CompanyRecord[] {
     if (!existsSync(companiesFile)) return []
-    return JSON.parse(readFileSync(companiesFile, 'utf-8')) as CompanyRecord[]
+    const records = JSON.parse(readFileSync(companiesFile, 'utf-8')) as Partial<CompanyRecord>[]
+    // Companies persisted before Brightness existed read as full Brightness.
+    return records.map(r => ({ ...r, brightness: r.brightness ?? DEFAULT_BRIGHTNESS }) as CompanyRecord)
   }
 
   function writeAll(records: CompanyRecord[]) {
@@ -75,6 +82,7 @@ export function createCompanyStore(dataDir: string) {
       name: input.name,
       bgColor: input.bgColor ?? '#000000',
       border: input.border ?? 0,
+      brightness: input.brightness ?? DEFAULT_BRIGHTNESS,
       logoPath: pngPath,
       originalPath,
       pixooHex: input.pixooHex,
@@ -113,6 +121,7 @@ export function createCompanyStore(dataDir: string) {
       name: input.name ?? existing.name,
       bgColor: input.bgColor ?? existing.bgColor,
       border: input.border ?? existing.border,
+      brightness: input.brightness ?? existing.brightness,
       pixooHex: input.pixooHex ?? existing.pixooHex,
       originalPath,
       updatedAt: now

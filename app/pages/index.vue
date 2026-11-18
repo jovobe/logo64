@@ -1,39 +1,39 @@
 <script setup lang="ts">
-interface Company {
-  id: string
-  name: string
-  bgColor: string
-  border: number
-  logoPath: string
-  createdAt: string
-  updatedAt: string
-}
+import type { Company } from '#shared/types/company'
 
 const { data: companies, refresh } = await useFetch<Company[]>('/api/companies')
+const { data: settings } = await useAppSettings()
 const toast = useToast()
-const pushing = ref<string | null>(null)
 
-async function showOnPixoo(company: Company) {
-  pushing.value = company.id
+function isOnDisplay(company: Company) {
+  const onDisplay = settings.value?.onDisplay
+  return onDisplay?.kind === 'company' && onDisplay.companyId === company.id
+}
+
+const showing = ref<string | null>(null)
+
+async function showCompany(company: Company) {
+  showing.value = company.id
   try {
     await $fetch('/api/pixoo/show', { method: 'POST', body: { companyId: company.id } })
-    toast.add({ title: `${company.name} sent to Pixoo`, color: 'success' })
+    toast.add({ title: `${company.name} shown on the display`, color: 'success' })
   } catch (err: unknown) {
-    const msg = (err as { data?: { message?: string } })?.data?.message
-      || (err as { message?: string })?.message
-      || 'Failed to push to Pixoo'
-    toast.add({ title: msg, color: 'error' })
+    toast.add({ title: fetchErrorMessage(err, 'Failed to show on the display'), color: 'error' })
   } finally {
-    pushing.value = null
+    showing.value = null
+    refreshAppSettings()
   }
 }
 
 function onCompanyUpdated(_updated: Company) {
   refresh()
+  // Saving the On Display Company re-Shows it, which can move On Display.
+  refreshAppSettings()
 }
 
 function onCompanyDeleted(_id: string) {
   refresh()
+  refreshAppSettings()
 }
 </script>
 
@@ -93,7 +93,19 @@ function onCompanyDeleted(_id: string) {
               :style="{ backgroundColor: company.bgColor }"
               :title="company.bgColor"
             />
+            <span
+              class="flex-shrink-0 font-mono text-xs text-muted"
+              title="Brightness"
+            >☀ {{ company.brightness }}%</span>
             <span class="text-sm font-medium truncate">{{ company.name }}</span>
+            <UBadge
+              v-if="isOnDisplay(company)"
+              label="On display"
+              color="primary"
+              variant="subtle"
+              size="sm"
+              class="ml-auto flex-shrink-0"
+            />
           </div>
 
           <div class="flex items-center gap-1 -ml-2">
@@ -102,9 +114,9 @@ function onCompanyDeleted(_id: string) {
               variant="ghost"
               icon="i-lucide-monitor"
               label="Show"
-              :loading="pushing === company.id"
+              :loading="showing === company.id"
               class="flex-1 justify-start"
-              @click="showOnPixoo(company)"
+              @click="showCompany(company)"
             />
             <EditCompanyModal
               :company="company"

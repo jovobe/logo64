@@ -3,9 +3,17 @@ interface DeviceResponse {
   ReturnMessage: string
 }
 
+const DEFAULT_DEVICE_PORT = 9000
+
+// PIXOO_IP is `host` or `host:port`; a plain host targets the device's port 9000.
+function deviceUrl(): string {
+  const address = process.env.PIXOO_IP ?? '192.168.178.94'
+  const hostAndPort = address.includes(':') ? address : `${address}:${DEFAULT_DEVICE_PORT}`
+  return `http://${hostAndPort}/divoom_api`
+}
+
 async function callDevice(command: string, payload: Record<string, unknown> = {}): Promise<DeviceResponse> {
-  const ip = process.env.PIXOO_IP ?? '192.168.178.94'
-  const response = await fetch(`http://${ip}:9000/divoom_api`, {
+  const response = await fetch(deviceUrl(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ Command: command, ...payload })
@@ -19,6 +27,7 @@ async function callDevice(command: string, payload: Record<string, unknown> = {}
 
 export const pixooClient = {
   clearDisplay: () => callDevice('Channel/SetIndex', { SelectIndex: 0 }),
+  setBrightness: (brightness: number) => callDevice('Channel/SetBrightness', { Brightness: brightness }),
   showLogo: async (hexString: string) => {
     await callDevice('Draw/ResetHttpGifId')
     const picData = Buffer.from(hexString, 'hex').toString('base64')

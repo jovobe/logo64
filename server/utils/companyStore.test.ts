@@ -87,6 +87,49 @@ describe('CompanyStore.create', () => {
     const { readFileSync } = await import('node:fs')
     expect(readFileSync(record.originalPath)).toEqual(original)
   })
+  it('defaults Brightness to 100 when not provided', async () => {
+    const record = await store.create({
+      name: 'Acme',
+      bgColor: '#000000',
+      thumbnail: Buffer.from('fake-png'),
+      pixooHex: '00'.repeat(12288),
+      original: Buffer.from('orig')
+    })
+
+    expect(record.brightness).toBe(100)
+  })
+
+  it('persists Brightness on create', async () => {
+    await store.create({
+      name: 'Acme',
+      bgColor: '#000000',
+      brightness: 40,
+      thumbnail: Buffer.from('fake-png'),
+      pixooHex: '00'.repeat(12288),
+      original: Buffer.from('orig')
+    })
+
+    const all = await store.getAll()
+    expect(all[0]!.brightness).toBe(40)
+  })
+
+  it('reads a persisted Company without Brightness as 100', async () => {
+    const { writeFileSync } = await import('node:fs')
+    const legacy = {
+      id: 'legacy-1',
+      name: 'Old',
+      bgColor: '#000000',
+      border: 0,
+      logoPath: join(tmpDir, 'logos', 'legacy-1.png'),
+      pixooHex: '00'.repeat(12288),
+      createdAt: 't',
+      updatedAt: 't'
+    }
+    writeFileSync(join(tmpDir, 'companies.json'), JSON.stringify([legacy]))
+
+    expect((await store.getAll())[0]!.brightness).toBe(100)
+    expect((await store.findById('legacy-1'))!.brightness).toBe(100)
+  })
 })
 
 describe('CompanyStore.update', () => {
@@ -183,6 +226,20 @@ describe('CompanyStore.update', () => {
     expect(updated!.border).toBe(8)
     const all = await store.getAll()
     expect(all.find(c => c.id === created.id)!.border).toBe(8)
+  })
+
+  it('persists a changed Brightness on update', async () => {
+    const created = await store.create({
+      name: 'Acme',
+      bgColor: '#000000',
+      thumbnail: Buffer.from('png'),
+      pixooHex: '00'.repeat(12288),
+      original: Buffer.from('orig')
+    })
+
+    await store.update(created.id, { brightness: 25 })
+
+    expect((await store.findById(created.id))!.brightness).toBe(25)
   })
 
   it('returns null for an unknown id', async () => {

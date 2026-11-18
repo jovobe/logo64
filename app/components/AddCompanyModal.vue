@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { MAX_BORDER } from '../utils/letterboxRect'
+import { DEFAULT_BRIGHTNESS } from '../utils/brightness'
 
 const emit = defineEmits<{ added: [] }>()
 
@@ -14,7 +15,8 @@ const form = reactive({
   name: '',
   logoUrl: '',
   bgColor: '#000000',
-  border: 0
+  border: 0,
+  brightness: DEFAULT_BRIGHTNESS
 })
 
 const previewSrc = computed(() =>
@@ -22,6 +24,32 @@ const previewSrc = computed(() =>
 )
 
 const toast = useToast()
+const { trying, tryOnDevice, cancelTry, keepTry, reset: resetTry } = useTryOnDevice()
+
+// The form's current values as Try takes them; null until there is a logo to show.
+function tryDraft(): TryDraft | null {
+  const settings = { bgColor: form.bgColor, border: form.border, brightness: form.brightness }
+  if (activeTab.value === 'upload') {
+    if (!selectedFile.value) return null
+    const formData = new FormData()
+    formData.append('bgColor', settings.bgColor)
+    formData.append('border', String(settings.border))
+    formData.append('brightness', String(settings.brightness))
+    formData.append('logo', selectedFile.value)
+    return formData
+  }
+  return form.logoUrl.trim() ? { ...settings, logoUrl: form.logoUrl } : null
+}
+
+async function tryIt() {
+  error.value = ''
+  const draft = tryDraft()
+  if (!draft) {
+    error.value = 'Add a logo to try it on the device.'
+    return
+  }
+  await tryOnDevice(draft)
+}
 
 const PRESET_COLORS = ['#000000', '#ffffff', '#111827', '#f3f4f6', '#374151'] as const
 const hexInput = ref(form.bgColor)
@@ -97,6 +125,7 @@ function resetForm() {
   form.logoUrl = ''
   form.bgColor = '#000000'
   form.border = 0
+  form.brightness = DEFAULT_BRIGHTNESS
   hexInput.value = '#000000'
   error.value = ''
   picking.value = false
@@ -104,6 +133,7 @@ function resetForm() {
   fileObjectUrl.value = null
   selectedFile.value = null
   activeTab.value = 'url'
+  resetTry()
 }
 
 function onFileChange(event: Event) {
@@ -124,18 +154,17 @@ async function submit() {
 
     loading.value = true
     try {
-      await $fetch('/api/companies', {
+      const created = await $fetch<{ id: string }>('/api/companies', {
         method: 'POST',
-        body: { name: form.name, logoUrl: form.logoUrl, bgColor: form.bgColor, border: form.border }
+        body: { name: form.name, logoUrl: form.logoUrl, bgColor: form.bgColor, border: form.border, brightness: form.brightness }
       })
       toast.add({ title: 'Company added', color: 'success' })
+      await keepTry(created.id)
       open.value = false
       resetForm()
       emit('added')
     } catch (err: unknown) {
-      error.value = (err as { data?: { message?: string } })?.data?.message
-        || (err as { message?: string })?.message
-        || 'Something went wrong'
+      error.value = fetchErrorMessage(err, 'Something went wrong')
     } finally {
       loading.value = false
     }
@@ -155,28 +184,32 @@ async function submit() {
       formData.append('name', form.name)
       formData.append('bgColor', form.bgColor)
       formData.append('border', String(form.border))
+      formData.append('brightness', String(form.brightness))
       formData.append('logo', selectedFile.value)
 
-      await $fetch('/api/companies', {
+      const created = await $fetch<{ id: string }>('/api/companies', {
         method: 'POST',
         body: formData
       })
       toast.add({ title: 'Company added', color: 'success' })
+      await keepTry(created.id)
       open.value = false
       resetForm()
       emit('added')
     } catch (err: unknown) {
-      error.value = (err as { data?: { message?: string } })?.data?.message
-        || (err as { message?: string })?.message
-        || 'Something went wrong'
+      error.value = fetchErrorMessage(err, 'Something went wrong')
     } finally {
       loading.value = false
     }
   }
 }
 
+// Closing without saving (Cancel, Escape, overlay) after a Try restores the
+// display; a successful save has already ended the Try via keepTry().
 watch(open, (val) => {
-  if (!val) resetForm()
+  if (val) return
+  void cancelTry()
+  resetForm()
 })
 </script>
 
@@ -347,6 +380,8 @@ watch(open, (val) => {
             </p>
           </div>
 
+          <BrightnessField v-model="form.brightness" />
+
           <UAlert
             v-if="error"
             color="error"
@@ -358,6 +393,16 @@ watch(open, (val) => {
 
     <template #footer>
       <div class="flex justify-end gap-2">
+        <UButton
+          label="Try on device"
+          icon="i-lucide-monitor-play"
+          color="neutral"
+          variant="outline"
+          class="mr-auto"
+          :loading="trying"
+          :disabled="loading"
+          @click="tryIt"
+        />
         <UButton
           label="Cancel"
           color="neutral"
