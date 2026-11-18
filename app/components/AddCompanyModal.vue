@@ -24,6 +24,32 @@ const previewSrc = computed(() =>
 )
 
 const toast = useToast()
+const { trying, tryOnDevice, reset: resetTry } = useTryOnDevice()
+
+// The form's current values as Try takes them; null until there is a logo to show.
+function tryDraft(): TryDraft | null {
+  const settings = { bgColor: form.bgColor, border: form.border, brightness: form.brightness }
+  if (activeTab.value === 'upload') {
+    if (!selectedFile.value) return null
+    const formData = new FormData()
+    formData.append('bgColor', settings.bgColor)
+    formData.append('border', String(settings.border))
+    formData.append('brightness', String(settings.brightness))
+    formData.append('logo', selectedFile.value)
+    return formData
+  }
+  return form.logoUrl.trim() ? { ...settings, logoUrl: form.logoUrl } : null
+}
+
+async function tryIt() {
+  error.value = ''
+  const draft = tryDraft()
+  if (!draft) {
+    error.value = 'Add a logo to try it on the device.'
+    return
+  }
+  await tryOnDevice(draft)
+}
 
 const PRESET_COLORS = ['#000000', '#ffffff', '#111827', '#f3f4f6', '#374151'] as const
 const hexInput = ref(form.bgColor)
@@ -107,6 +133,7 @@ function resetForm() {
   fileObjectUrl.value = null
   selectedFile.value = null
   activeTab.value = 'url'
+  resetTry()
 }
 
 function onFileChange(event: Event) {
@@ -364,6 +391,16 @@ watch(open, (val) => {
 
     <template #footer>
       <div class="flex justify-end gap-2">
+        <UButton
+          label="Try on device"
+          icon="i-lucide-monitor-play"
+          color="neutral"
+          variant="outline"
+          class="mr-auto"
+          :loading="trying"
+          :disabled="loading"
+          @click="tryIt"
+        />
         <UButton
           label="Cancel"
           color="neutral"
