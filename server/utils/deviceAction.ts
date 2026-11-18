@@ -18,16 +18,24 @@ export async function runDeviceAction(commands: () => Promise<unknown>, onSucces
   await settingsStore.setOnDisplay(onSuccess)
 }
 
-/** Show a Company: its Brightness, then its Logo. On success it is On Display. */
-export async function showCompany(company: Pick<CompanyRecord, 'id' | 'brightness' | 'pixooHex'>): Promise<void> {
+/**
+ * The Show sequence for a Company or a Try: its Brightness, then its Logo. On
+ * success `onDisplay` is On Display.
+ */
+export async function runShowSequence(logo: Pick<CompanyRecord, 'brightness' | 'pixooHex'>, onDisplay: OnDisplay): Promise<void> {
   await runDeviceAction(
     async () => {
       // Brightness first, so the Logo never appears at the previous Company's level.
-      await pixooClient.setBrightness(company.brightness)
-      await pixooClient.showLogo(company.pixooHex)
+      await pixooClient.setBrightness(logo.brightness)
+      await pixooClient.showLogo(logo.pixooHex)
     },
-    { kind: 'company', companyId: company.id }
+    onDisplay
   )
+}
+
+/** Show a Company: its Brightness, then its Logo. On success it is On Display. */
+export async function showCompany(company: Pick<CompanyRecord, 'id' | 'brightness' | 'pixooHex'>): Promise<void> {
+  await runShowSequence(company, { kind: 'company', companyId: company.id })
 }
 
 /** Clear: the Clock Brightness, then the clock. On success the clock is On Display. */

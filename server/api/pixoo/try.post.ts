@@ -27,12 +27,6 @@ export default defineEventHandler(async (event) => {
   const { onDisplay } = await settingsStore.get()
   const returnTo = onDisplay.kind === 'try' ? onDisplay.returnTo : onDisplay
 
-  await runDeviceAction(
-    async () => {
-      await pixooClient.setBrightness(brightness)
-      await pixooClient.showLogo(pixooHex)
-    },
-    { kind: 'try', returnTo }
-  )
+  await runShowSequence({ brightness, pixooHex }, { kind: 'try', returnTo })
   return { success: true }
 })
