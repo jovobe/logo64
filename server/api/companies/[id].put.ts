@@ -109,5 +109,16 @@ export default defineEventHandler(async (event) => {
     original: originalToPersist
   })
 
+  // Saving the Company that is On Display re-Shows it, so the edits reach the
+  // device. The save stands on its own: a failed re-Show is reported, not thrown.
+  const { onDisplay } = await settingsStore.get()
+  if (updated && onDisplay.kind === 'company' && onDisplay.companyId === id) {
+    try {
+      await showCompany(updated)
+    } catch (err) {
+      return { ...updated, deviceError: err instanceof Error ? err.message : 'Device error' }
+    }
+  }
+
   return updated
 })

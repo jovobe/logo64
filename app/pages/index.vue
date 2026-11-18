@@ -39,6 +39,8 @@ async function showOnPixoo(company: Company) {
 
 function onCompanyUpdated(_updated: Company) {
   refresh()
+  // Saving the On Display Company re-Shows it, which can move On Display.
+  refreshAppSettings()
 }
 
 function onCompanyDeleted(_id: string) {

@@ -149,7 +149,7 @@ async function submit() {
 
   loading.value = true
   try {
-    let result: Company
+    let result: Company & { deviceError?: string }
 
     const hasNewLogoUrl = activeTab.value === 'url' && form.logoUrl.trim()
     const hasNewFile = activeTab.value === 'upload' && selectedFile.value
@@ -161,9 +161,9 @@ async function submit() {
       formData.append('border', String(form.border))
       formData.append('brightness', String(form.brightness))
       formData.append('logo', selectedFile.value!)
-      result = await $fetch<Company>(`/api/companies/${props.company.id}`, { method: 'PUT', body: formData })
+      result = await $fetch<Company & { deviceError?: string }>(`/api/companies/${props.company.id}`, { method: 'PUT', body: formData })
     } else {
-      result = await $fetch<Company>(`/api/companies/${props.company.id}`, {
+      result = await $fetch<Company & { deviceError?: string }>(`/api/companies/${props.company.id}`, {
         method: 'PUT',
         body: {
           name: form.name,
@@ -175,9 +175,15 @@ async function submit() {
       })
     }
 
-    toast.add({ title: 'Company updated', color: 'success' })
+    // Saving the On Display Company re-Shows it; the save stands even if that fails.
+    const { deviceError, ...company } = result
+    if (deviceError) {
+      toast.add({ title: 'Company updated, but the display was not refreshed', description: deviceError, color: 'warning' })
+    } else {
+      toast.add({ title: 'Company updated', color: 'success' })
+    }
     open.value = false
-    emit('updated', result)
+    emit('updated', company)
   } catch (err: unknown) {
     error.value = (err as { data?: { message?: string } })?.data?.message
       || (err as { message?: string })?.message
