@@ -47,6 +47,29 @@ const previewSrc = computed(() => {
 })
 
 const toast = useToast()
+const { trying, tryOnDevice, reset: resetTry } = useTryOnDevice()
+
+// The form's current values as Try takes them. Without a new logo, Try uses
+// the Company's stored original.
+function tryDraft(): TryDraft {
+  const settings = { companyId: props.company.id, bgColor: form.bgColor, border: form.border, brightness: form.brightness }
+  if (activeTab.value === 'upload' && selectedFile.value) {
+    const formData = new FormData()
+    formData.append('companyId', settings.companyId)
+    formData.append('bgColor', settings.bgColor)
+    formData.append('border', String(settings.border))
+    formData.append('brightness', String(settings.brightness))
+    formData.append('logo', selectedFile.value)
+    return formData
+  }
+  const logoUrl = activeTab.value === 'url' ? form.logoUrl.trim() : ''
+  return logoUrl ? { ...settings, logoUrl } : settings
+}
+
+function tryIt() {
+  error.value = ''
+  return tryOnDevice(tryDraft())
+}
 
 const PRESET_COLORS = ['#000000', '#ffffff', '#111827', '#f3f4f6', '#374151'] as const
 const hexInput = ref(form.bgColor)
@@ -131,6 +154,7 @@ function resetForm() {
   selectedFile.value = null
   activeTab.value = 'url'
   confirmDelete.value = false
+  resetTry()
 }
 
 function onFileChange(event: Event) {
@@ -426,6 +450,15 @@ watch(open, () => {
             @click="confirmDelete = true"
           />
           <div class="flex gap-2">
+            <UButton
+              label="Try on device"
+              icon="i-lucide-monitor-play"
+              color="neutral"
+              variant="outline"
+              :loading="trying"
+              :disabled="loading"
+              @click="tryIt"
+            />
             <UButton
               label="Cancel"
               color="neutral"
