@@ -25,8 +25,7 @@ export function useTryOnDevice() {
   function toastError(title: string, err: unknown) {
     toast.add({
       title,
-      description: (err as { data?: { message?: string } })?.data?.message
-        || (err as { message?: string })?.message,
+      description: fetchErrorMessage(err),
       color: 'error'
     })
   }

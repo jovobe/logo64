@@ -164,9 +164,7 @@ async function submit() {
       resetForm()
       emit('added')
     } catch (err: unknown) {
-      error.value = (err as { data?: { message?: string } })?.data?.message
-        || (err as { message?: string })?.message
-        || 'Something went wrong'
+      error.value = fetchErrorMessage(err, 'Something went wrong')
     } finally {
       loading.value = false
     }
@@ -199,9 +197,7 @@ async function submit() {
       resetForm()
       emit('added')
     } catch (err: unknown) {
-      error.value = (err as { data?: { message?: string } })?.data?.message
-        || (err as { message?: string })?.message
-        || 'Something went wrong'
+      error.value = fetchErrorMessage(err, 'Something went wrong')
     } finally {
       loading.value = false
     }

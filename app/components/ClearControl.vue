@@ -5,12 +5,6 @@ import { DEFAULT_BRIGHTNESS, MAX_BRIGHTNESS, MIN_BRIGHTNESS } from '../utils/bri
 const toast = useToast()
 const { data: settings } = await useAppSettings()
 
-function errorMessage(error: unknown, fallback: string) {
-  return (error as { data?: { message?: string } })?.data?.message
-    || (error as { message?: string })?.message
-    || fallback
-}
-
 const clearing = ref(false)
 
 async function clearDisplay() {
@@ -19,7 +13,7 @@ async function clearDisplay() {
     await $fetch('/api/pixoo/clear', { method: 'POST' })
     toast.add({ title: 'Display cleared', color: 'success' })
   } catch (error: unknown) {
-    toast.add({ title: 'Failed to clear display', description: errorMessage(error, 'Unknown error'), color: 'error' })
+    toast.add({ title: 'Failed to clear display', description: fetchErrorMessage(error, 'Unknown error'), color: 'error' })
   } finally {
     clearing.value = false
     refreshAppSettings()
@@ -49,7 +43,7 @@ async function saveClockBrightness() {
       })
     }
   } catch (error: unknown) {
-    toast.add({ title: 'Failed to save Clock Brightness', description: errorMessage(error, 'Unknown error'), color: 'error' })
+    toast.add({ title: 'Failed to save Clock Brightness', description: fetchErrorMessage(error, 'Unknown error'), color: 'error' })
   } finally {
     refreshAppSettings()
   }

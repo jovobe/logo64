@@ -210,9 +210,7 @@ async function submit() {
     open.value = false
     emit('updated', company)
   } catch (err: unknown) {
-    error.value = (err as { data?: { message?: string } })?.data?.message
-      || (err as { message?: string })?.message
-      || 'Something went wrong'
+    error.value = fetchErrorMessage(err, 'Something went wrong')
   } finally {
     loading.value = false
   }
@@ -226,9 +224,7 @@ async function doDelete() {
     open.value = false
     emit('deleted', props.company.id)
   } catch (err: unknown) {
-    error.value = (err as { data?: { message?: string } })?.data?.message
-      || (err as { message?: string })?.message
-      || 'Delete failed'
+    error.value = fetchErrorMessage(err, 'Delete failed')
   } finally {
     deleting.value = false
   }

@@ -27,10 +27,7 @@ async function showOnPixoo(company: Company) {
     await $fetch('/api/pixoo/show', { method: 'POST', body: { companyId: company.id } })
     toast.add({ title: `${company.name} sent to Pixoo`, color: 'success' })
   } catch (err: unknown) {
-    const msg = (err as { data?: { message?: string } })?.data?.message
-      || (err as { message?: string })?.message
-      || 'Failed to push to Pixoo'
-    toast.add({ title: msg, color: 'error' })
+    toast.add({ title: fetchErrorMessage(err, 'Failed to push to Pixoo'), color: 'error' })
   } finally {
     pushing.value = null
     refreshAppSettings()
