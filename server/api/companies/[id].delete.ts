@@ -5,6 +5,7 @@ export default defineEventHandler(async (event) => {
   if (!removed) {
     throw createError({ statusCode: 404, message: 'Company not found' })
   }
+  await settingsStore.forgetCompany(id)
 
   return { success: true }
 })

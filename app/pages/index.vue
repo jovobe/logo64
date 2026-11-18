@@ -10,7 +10,14 @@ interface Company {
 }
 
 const { data: companies, refresh } = await useFetch<Company[]>('/api/companies')
+const { data: settings } = await useAppSettings()
 const toast = useToast()
+
+function isOnDisplay(company: Company) {
+  const onDisplay = settings.value?.onDisplay
+  return onDisplay?.kind === 'company' && onDisplay.companyId === company.id
+}
+
 const pushing = ref<string | null>(null)
 
 async function showOnPixoo(company: Company) {
@@ -25,6 +32,7 @@ async function showOnPixoo(company: Company) {
     toast.add({ title: msg, color: 'error' })
   } finally {
     pushing.value = null
+    refreshAppSettings()
   }
 }
 
@@ -34,6 +42,7 @@ function onCompanyUpdated(_updated: Company) {
 
 function onCompanyDeleted(_id: string) {
   refresh()
+  refreshAppSettings()
 }
 </script>
 
@@ -94,6 +103,14 @@ function onCompanyDeleted(_id: string) {
               :title="company.bgColor"
             />
             <span class="text-sm font-medium truncate">{{ company.name }}</span>
+            <UBadge
+              v-if="isOnDisplay(company)"
+              label="On display"
+              color="primary"
+              variant="subtle"
+              size="sm"
+              class="ml-auto flex-shrink-0"
+            />
           </div>
 
           <div class="flex items-center gap-1 -ml-2">

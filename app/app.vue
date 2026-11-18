@@ -26,6 +26,7 @@ async function clearDisplay() {
     toast.add({ title: 'Failed to clear display', description: msg, color: 'error' })
   } finally {
     clearing.value = false
+    refreshAppSettings()
   }
 }
 </script>
