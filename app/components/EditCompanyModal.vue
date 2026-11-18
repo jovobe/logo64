@@ -47,7 +47,7 @@ const previewSrc = computed(() => {
 })
 
 const toast = useToast()
-const { trying, tryOnDevice, reset: resetTry } = useTryOnDevice()
+const { trying, tryOnDevice, cancelTry, keepTry, reset: resetTry } = useTryOnDevice()
 
 // The form's current values as Try takes them. Without a new logo, Try uses
 // the Company's stored original.
@@ -200,6 +200,7 @@ async function submit() {
     }
 
     toast.add({ title: 'Company updated', color: 'success' })
+    await keepTry(result.id)
     open.value = false
     emit('updated', result)
   } catch (err: unknown) {
@@ -230,7 +231,10 @@ async function doDelete() {
 // Re-seed from the (possibly refreshed) company on every open, and clear
 // transient state on close. Seeding only at setup/close left the form showing
 // stale values after a save, since the reused instance never re-read props.
-watch(open, () => {
+// Closing without saving after a Try restores the display; a successful save
+// has already ended the Try via keepTry().
+watch(open, (val) => {
+  if (!val) void cancelTry()
   resetForm()
 })
 </script>

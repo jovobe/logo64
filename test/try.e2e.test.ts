@@ -52,6 +52,7 @@ const listCompanies = () => $fetch<Company[]>('/api/companies')
 const show = (companyId: string) => $fetch('/api/pixoo/show', { method: 'POST', body: { companyId } })
 const clear = () => $fetch('/api/pixoo/clear', { method: 'POST' })
 const tryDraft = (body: Record<string, unknown> | FormData) => $fetch('/api/pixoo/try', { method: 'POST', body })
+const cancelTry = () => $fetch('/api/pixoo/try/cancel', { method: 'POST' })
 
 /** The RGB of panel pixel (x, y) in the last Logo the device was sent. */
 function sentPixel(x: number, y: number): [number, number, number] {
@@ -159,5 +160,75 @@ describe('Try on device (e2e, fake Pixoo)', async () => {
     expect(noSource.status).toBe(400)
     expect(unknown.status).toBe(404)
     expect(pixoo.commands).toEqual([])
+  })
+
+  describe('Cancel Try', () => {
+    it('Shows the returnTo Company again and puts it On Display', async () => {
+      const shown = await createCompany('Returned To Co')
+      const drafted = await createCompany('Cancelled Draft Co')
+      await show(shown.id)
+      await tryDraft({ companyId: drafted.id, brightness: 10 })
+      pixoo.reset()
+
+      await cancelTry()
+
+      expect(pixoo.commandNames()).toEqual(['Channel/SetBrightness', 'Draw/ResetHttpGifId', 'Draw/SendHttpGif'])
+      expect(pixoo.commands[0]).toMatchObject({ Brightness: 80 })
+      expect(pixoo.commands[2]).toMatchObject({ PicData: Buffer.from(shown.pixooHex, 'hex').toString('base64') })
+      expect(await onDisplay()).toEqual({ kind: 'company', companyId: shown.id })
+    })
+
+    it('Clears to the clock when the Try began from the clock', async () => {
+      const drafted = await createCompany('Tried From Clock Co')
+      await clear()
+      await tryDraft({ companyId: drafted.id })
+      pixoo.reset()
+
+      await cancelTry()
+
+      expect(pixoo.commandNames()).toEqual(['Channel/SetIndex'])
+      expect(await onDisplay()).toEqual({ kind: 'clock' })
+    })
+
+    it('Clears to the clock when the Try began from an unknown display', async () => {
+      const drafted = await createCompany('Tried From Unknown Co')
+      await clear()
+      pixoo.failOn('Channel/SetIndex')
+      await clear().catch(() => {})
+      expect(await onDisplay()).toEqual({ kind: 'unknown' })
+      pixoo.reset()
+      await tryDraft({ companyId: drafted.id })
+      pixoo.reset()
+
+      await cancelTry()
+
+      expect(pixoo.commandNames()).toEqual(['Channel/SetIndex'])
+      expect(await onDisplay()).toEqual({ kind: 'clock' })
+    })
+
+    it('Clears when the returnTo Company was deleted', async () => {
+      const shown = await createCompany('Deleted Before Cancel Co')
+      const drafted = await createCompany('Draft Outliving Co')
+      await show(shown.id)
+      await tryDraft({ companyId: drafted.id })
+      await $fetch(`/api/companies/${shown.id}`, { method: 'DELETE' })
+      pixoo.reset()
+
+      await cancelTry()
+
+      expect(pixoo.commandNames()).toEqual(['Channel/SetIndex'])
+      expect(await onDisplay()).toEqual({ kind: 'clock' })
+    })
+
+    it('sends no device commands when no Try is On Display', async () => {
+      const shown = await createCompany('Not Tried Co')
+      await show(shown.id)
+      pixoo.reset()
+
+      await cancelTry()
+
+      expect(pixoo.commands).toEqual([])
+      expect(await onDisplay()).toEqual({ kind: 'company', companyId: shown.id })
+    })
   })
 })

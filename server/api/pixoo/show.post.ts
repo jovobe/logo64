@@ -10,13 +10,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'Company not found' })
   }
 
-  await runDeviceAction(
-    async () => {
-      // Brightness first, so the Logo never appears at the previous Company's level.
-      await pixooClient.setBrightness(company.brightness)
-      await pixooClient.showLogo(company.pixooHex)
-    },
-    { kind: 'company', companyId: company.id }
-  )
+  await showCompany(company)
   return { success: true }
 })

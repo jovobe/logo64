@@ -24,7 +24,7 @@ const previewSrc = computed(() =>
 )
 
 const toast = useToast()
-const { trying, tryOnDevice, reset: resetTry } = useTryOnDevice()
+const { trying, tryOnDevice, cancelTry, keepTry, reset: resetTry } = useTryOnDevice()
 
 // The form's current values as Try takes them; null until there is a logo to show.
 function tryDraft(): TryDraft | null {
@@ -154,11 +154,12 @@ async function submit() {
 
     loading.value = true
     try {
-      await $fetch('/api/companies', {
+      const created = await $fetch<{ id: string }>('/api/companies', {
         method: 'POST',
         body: { name: form.name, logoUrl: form.logoUrl, bgColor: form.bgColor, border: form.border, brightness: form.brightness }
       })
       toast.add({ title: 'Company added', color: 'success' })
+      await keepTry(created.id)
       open.value = false
       resetForm()
       emit('added')
@@ -188,11 +189,12 @@ async function submit() {
       formData.append('brightness', String(form.brightness))
       formData.append('logo', selectedFile.value)
 
-      await $fetch('/api/companies', {
+      const created = await $fetch<{ id: string }>('/api/companies', {
         method: 'POST',
         body: formData
       })
       toast.add({ title: 'Company added', color: 'success' })
+      await keepTry(created.id)
       open.value = false
       resetForm()
       emit('added')
@@ -206,8 +208,12 @@ async function submit() {
   }
 }
 
+// Closing without saving (Cancel, Escape, overlay) after a Try restores the
+// display; a successful save has already ended the Try via keepTry().
 watch(open, (val) => {
-  if (!val) resetForm()
+  if (val) return
+  void cancelTry()
+  resetForm()
 })
 </script>
 
