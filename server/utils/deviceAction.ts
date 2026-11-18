@@ -1,7 +1,7 @@
 import type { OnDisplay } from '#shared/types/settings'
 import type { CompanyRecord } from './companyStore'
-import { pixooClient } from './pixooClient'
 import { settingsStore } from './defaultStore'
+import { pixooClient } from './pixooClient'
 
 /**
  * Run a device action's commands, then record what is On Display.
@@ -21,7 +21,7 @@ export async function runDeviceAction(commands: () => Promise<unknown>, onSucces
   await settingsStore.setOnDisplay(onSuccess)
 }
 
-/** Show: put a saved Company's Logo on the device at its Brightness, and record it On Display. */
+/** Show a Company: its Brightness, then its Logo. On success it is On Display. */
 export async function showCompany(company: Pick<CompanyRecord, 'id' | 'brightness' | 'pixooHex'>): Promise<void> {
   await runDeviceAction(
     async () => {
@@ -33,7 +33,15 @@ export async function showCompany(company: Pick<CompanyRecord, 'id' | 'brightnes
   )
 }
 
-/** Clear: return the device to its clock, and record the clock On Display. */
+/** Clear: the Clock Brightness, then the clock. On success the clock is On Display. */
 export async function clearToClock(): Promise<void> {
-  await runDeviceAction(() => pixooClient.clearDisplay(), { kind: 'clock' })
+  const { clockBrightness } = await settingsStore.get()
+  await runDeviceAction(
+    async () => {
+      // Brightness first, so the clock never appears at the last Company's level.
+      await pixooClient.setBrightness(clockBrightness)
+      await pixooClient.clearDisplay()
+    },
+    { kind: 'clock' }
+  )
 }

@@ -12,4 +12,6 @@ export type OnDisplay
 /** App-wide settings, as `GET /api/settings` returns them. */
 export interface AppSettings {
   onDisplay: OnDisplay
+  /** Backlight level (1–100) applied whenever the display is Cleared. */
+  clockBrightness: number
 }

@@ -186,7 +186,7 @@ describe('Try on device (e2e, fake Pixoo)', async () => {
 
       await cancelTry()
 
-      expect(pixoo.commandNames()).toEqual(['Channel/SetIndex'])
+      expect(pixoo.commandNames()).toEqual(['Channel/SetBrightness', 'Channel/SetIndex'])
       expect(await onDisplay()).toEqual({ kind: 'clock' })
     })
 
@@ -202,7 +202,7 @@ describe('Try on device (e2e, fake Pixoo)', async () => {
 
       await cancelTry()
 
-      expect(pixoo.commandNames()).toEqual(['Channel/SetIndex'])
+      expect(pixoo.commandNames()).toEqual(['Channel/SetBrightness', 'Channel/SetIndex'])
       expect(await onDisplay()).toEqual({ kind: 'clock' })
     })
 
@@ -216,7 +216,7 @@ describe('Try on device (e2e, fake Pixoo)', async () => {
 
       await cancelTry()
 
-      expect(pixoo.commandNames()).toEqual(['Channel/SetIndex'])
+      expect(pixoo.commandNames()).toEqual(['Channel/SetBrightness', 'Channel/SetIndex'])
       expect(await onDisplay()).toEqual({ kind: 'clock' })
     })
 
