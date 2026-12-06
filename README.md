@@ -1,4 +1,4 @@
-# pixoo-logo
+# logo64
 
 A small self-hosted web app that keeps a library of company logos and shows them
 on a [Divoom Pixoo64](https://divoom.com/) pixel display on your local network.
@@ -60,13 +60,13 @@ cp .env.example .env   # set PIXOO_IP
 docker compose up -d
 ```
 
-The app is then on port 3000. Data lives in the named volume `pixoo-data`,
+The app is then on port 3000. Data lives in the named volume `logo64-data`,
 mounted at `/app/data`.
 
 To build the image yourself:
 
 ```bash
-docker build -t pixoo-logo .
+docker build -t logo64 .
 ```
 
 ## Development

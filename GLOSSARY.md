@@ -1,4 +1,4 @@
-# Pixoo Logo
+# logo64
 
 A web app for keeping a library of company logos and showing them on a Pixoo64 pixel display on the local network.
 
