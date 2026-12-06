@@ -2,11 +2,18 @@
   "extends": [
     "github>nuxt/renovate-config-nuxt"
   ],
+  "labels": ["release:patch"],
   "lockFileMaintenance": {
     "enabled": true
   },
   "packageRules": [{
     "matchDepTypes": ["resolutions"],
     "enabled": false
+  }, {
+    "description": "Action updates only touch .github/, so they ship in their own PR without a release",
+    "matchManagers": ["github-actions"],
+    "groupName": "github actions",
+    "groupSlug": "github-actions",
+    "labels": ["release:none"]
   }]
 }

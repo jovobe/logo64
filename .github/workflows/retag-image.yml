@@ -1,0 +1,50 @@
+name: Retag image
+
+# Points an image that already exists in GHCR at the semver tags of a version,
+# without rebuilding it: the new tags share the source tag's digest. Run by hand,
+# e.g. to repair the version tags of an image by hand.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Existing image tag to retag (e.g. sha-<full commit sha>)
+        required: true
+      version:
+        description: Version to publish it as, without a leading v (e.g. 1.0.0)
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }} # also in image.yml
+
+jobs:
+  retag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag the image as MAJOR.MINOR.PATCH, MAJOR.MINOR and MAJOR
+        env:
+          SOURCE: ${{ inputs.source }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "version must be MAJOR.MINOR.PATCH, got '$VERSION'" >&2
+            exit 1
+          fi
+          major=${BASH_REMATCH[1]}
+          minor=${BASH_REMATCH[2]}
+          docker buildx imagetools create \
+            --tag "$IMAGE:$VERSION" \
+            --tag "$IMAGE:$major.$minor" \
+            --tag "$IMAGE:$major" \
+            "$IMAGE:$SOURCE"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"

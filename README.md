@@ -58,7 +58,7 @@ device on your network.
 ## Running with Docker
 
 Prebuilt images for `linux/amd64` and `linux/arm64` (e.g. a Raspberry Pi) are
-published to the GitHub Container Registry on every push to `main`.
+published to the GitHub Container Registry as `ghcr.io/jovobe/logo64`.
 
 Copy [`docker-compose.yml`](docker-compose.yml) and [`.env.example`](.env.example)
 to your host, then:
@@ -70,6 +70,23 @@ docker compose up -d
 
 The app is then on port 3000. Data lives in the named volume `logo64-data`,
 mounted at `/app/data`.
+
+### Versions
+
+logo64 follows [semantic versioning](https://semver.org). Every release is
+listed with its notes under [Releases](https://github.com/jovobe/logo64/releases),
+and the running version is shown in the app's footer. Each image is tagged with
+its full version and the versions it belongs to, so pick how far updates go:
+
+| Tag                       | Follows                                                         |
+| ------------------------- | --------------------------------------------------------------- |
+| `1` (the compose file's)  | every 1.x.y release: features and fixes, no breaking changes    |
+| `1.2`                     | only fixes for 1.2                                              |
+| `1.2.3`                   | exactly that release                                            |
+| `latest`                  | every release, including major ones that may need you to act    |
+
+A major release (e.g. 2.0.0) means you have to do something, such as set a new
+environment variable; its release notes say what.
 
 To build the image yourself:
 

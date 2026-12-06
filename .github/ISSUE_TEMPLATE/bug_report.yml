@@ -23,8 +23,8 @@ body:
     id: version
     attributes:
       label: Version
-      description: Docker image tag or commit SHA
-      placeholder: sha-1234567
+      description: Shown in the app's footer, or the Docker image tag you run
+      placeholder: v1.2.3
   - type: dropdown
     id: install
     attributes:
