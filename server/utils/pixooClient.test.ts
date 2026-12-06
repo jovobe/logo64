@@ -13,7 +13,7 @@ describe('pixooClient.clearDisplay', () => {
 
   beforeEach(() => {
     mockFetch.mockReset()
-    delete process.env.PIXOO_IP
+    process.env.PIXOO_IP = '10.0.0.99'
   })
 
   afterEach(() => {
@@ -21,13 +21,10 @@ describe('pixooClient.clearDisplay', () => {
     else delete process.env.PIXOO_IP
   })
 
-  it('POSTs to the default device IP when PIXOO_IP is unset', async () => {
-    mockFetch.mockResolvedValue(mockResponse({ ReturnCode: 0, ReturnMessage: '' }))
-    await pixooClient.clearDisplay()
-    expect(mockFetch).toHaveBeenCalledWith(
-      'http://192.168.178.94:9000/divoom_api',
-      expect.anything()
-    )
+  it('fails without calling the network when PIXOO_IP is unset', async () => {
+    delete process.env.PIXOO_IP
+    await expect(pixooClient.clearDisplay()).rejects.toThrow('PIXOO_IP is not set')
+    expect(mockFetch).not.toHaveBeenCalled()
   })
 
   it('uses PIXOO_IP env var for the device URL', async () => {
@@ -91,7 +88,7 @@ describe('pixooClient.showLogo', () => {
 
   beforeEach(() => {
     mockFetch.mockReset()
-    delete process.env.PIXOO_IP
+    process.env.PIXOO_IP = '10.0.0.99'
   })
 
   afterEach(() => {

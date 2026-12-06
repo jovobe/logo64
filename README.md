@@ -1,73 +1,120 @@
-# pixoo-v2
+# pixoo-logo
 
-Web UI for controlling the [Pixoo64](https://www.divoom.com/products/pixoo-64) pixel display. Manage a library of company logos and push them to the device over your local network.
+A small self-hosted web app that keeps a library of company logos and shows them
+on a [Divoom Pixoo64](https://divoom.com/) pixel display on your local network.
+
+> [!WARNING]
+> **Run this on a trusted local network only. Never expose it to the internet.**
+> The app has no login: anyone who can reach it can show images on your display
+> and add, edit or delete logos. It also fetches images from any URL it is
+> given (for logo imports and the colour pipette), so on a public address it
+> would act as an open proxy into your network. See [SECURITY.md](SECURITY.md).
 
 ## Features
 
-- Upload and manage company logos
-- Automatically converts images to the 64×64 pixel format the Pixoo64 expects
-- Push any logo to the display with one click
-- Clear the display
+- **Logo library**: add a company by uploading an image or pasting an image URL.
+  The original is kept, so the logo can be reprocessed whenever its settings change.
+- **64×64 conversion**: every logo is fitted onto the Pixoo64's 64×64 panel, with a
+  live in-browser preview of exactly what the device will show.
+- **Background and border**: pick the background with a colour picker, hex input,
+  presets, **Match** (samples the logo's corners), or a pipette that takes a
+  colour from anywhere in the logo. Add a border in the background colour to give
+  the logo room.
+- **Show and Clear**: put any company on the display with one click, or return the
+  device to its clock face.
+- **Brightness**: set the backlight per company, plus a separate Clock Brightness
+  that applies when the display is cleared.
+- **Try on device**: preview an unsaved draft on the real display from the Add or
+  Edit form; cancelling restores whatever was showing before.
+- **On Display badge**: the app tracks what it last sent to the device and
+  re-shows a company automatically when you save changes to it.
 
-## Requirements
+The domain language used in the code and UI is defined in [GLOSSARY.md](GLOSSARY.md).
 
-- A Pixoo64 device on your local network
-- [Bun](https://bun.sh) (for local development)
-- Docker (for deployment)
+## How it talks to the device
 
-## Development
+The Pixoo64 exposes a local HTTP API at `http://<device-ip>:9000/divoom_api`. The
+server sends it commands such as `Draw/SendHttpGif` (draw a 64×64 frame),
+`Channel/SetBrightness` and `Channel/SetIndex` (switch back to the clock). No
+cloud account or Divoom app is involved; the server only needs to reach the
+device on your network.
 
-Install dependencies:
+## Configuration
 
-```bash
-bun install
-```
+| Variable          | Required | Description                                                                                  |
+| ----------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `PIXOO_IP`        | yes      | IP address of the Pixoo64, or `host:port` (defaults to port 9000). Find it in the Divoom app. |
+| `PIXOO_DATA_DIR`  | no       | Where companies, logos and settings are stored. Defaults to `./data`.                         |
+| `PORT` / `HOST`   | no       | Standard Nuxt server settings (the Docker image uses `0.0.0.0:3000`).                         |
 
-Copy the environment file and set your device's IP:
+## Running with Docker
 
-```bash
-cp .env.example .env
-```
+Prebuilt images for `linux/amd64` and `linux/arm64` (e.g. a Raspberry Pi) are
+published to the GitHub Container Registry on every push to `main`.
 
-```env
-PIXOO_IP=192.168.1.x
-```
-
-Start the development server on `http://localhost:3000`:
-
-```bash
-bun dev
-```
-
-Run tests:
-
-```bash
-bun test
-```
-
-## Deployment
-
-The app is packaged as a Docker image and deployed via Docker Compose.
-
-### Build and push
-
-Every push to `main` triggers the [`Build and publish image`](.github/workflows/docker-publish.yml)
-GitHub Action, which runs the tests and then publishes `ghcr.io/jovobe/pixoo-logo:latest`
-(plus a `:sha-<commit>` tag). You can also trigger it manually from the Actions tab.
-
-To build and push by hand:
-
-```bash
-docker buildx build --platform linux/amd64 -t ghcr.io/jovobe/pixoo-logo:latest . --push
-```
-
-### Run on the Docker host
-
-Copy `docker-compose.yml` and `.env.example` from the repo root to your host, then:
+Copy [`docker-compose.yml`](docker-compose.yml) and [`.env.example`](.env.example)
+to your host, then:
 
 ```bash
 cp .env.example .env   # set PIXOO_IP
 docker compose up -d
 ```
 
-Company data and logos are stored in a named Docker volume (`pixoo-data`) mounted at `/app/data`.
+The app is then on port 3000. Data lives in the named volume `pixoo-data`,
+mounted at `/app/data`.
+
+To build the image yourself:
+
+```bash
+docker build -t pixoo-logo .
+```
+
+## Development
+
+Requirements: [Bun](https://bun.sh) and, for anything beyond the tests, a
+Pixoo64 on your network.
+
+```bash
+bun install
+cp .env.example .env   # set PIXOO_IP
+bun dev                # http://localhost:3000
+```
+
+Checks (the same ones CI runs on every pull request):
+
+```bash
+bun run lint
+bun run typecheck
+bun run test           # vitest; note that plain `bun test` runs Bun's own runner instead
+```
+
+The end-to-end tests run against a fake Pixoo device, so no hardware is needed.
+To check that your real device is reachable:
+
+```bash
+PIXOO_IP=192.168.1.50 bun run check:device
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+
+## License
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or
+  <http://www.apache.org/licenses/LICENSE-2.0>)
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>)
+
+at your option.
+
+### Contribution
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.
+
+## Trademarks
+
+This is an independent project and is not affiliated with, endorsed by, or
+sponsored by Divoom. "Divoom" and "Pixoo" are trademarks of their respective
+owner and are used here only to describe the hardware this app works with.
