@@ -1,7 +1,15 @@
+<p align="center"><img src="docs/images/logo.svg" width="96" height="96" alt="logo64 logo: a 3×3 grid of green pixels forming an L"></p>
+
 # logo64
 
 A small self-hosted web app that keeps a library of company logos and shows them
 on a [Divoom Pixoo64](https://divoom.com/) pixel display on your local network.
+
+![The logo library with seven example companies, one marked "On display"](docs/images/screenshot-library.png)
+
+![Editing a company: the live 64×64 panel preview next to the background, padding and brightness controls](docs/images/screenshot-edit.png)
+
+<sub>The companies and logos shown are fictional examples.</sub>
 
 > [!WARNING]
 > **Run this on a trusted local network only. Never expose it to the internet.**
