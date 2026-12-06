@@ -39,6 +39,25 @@ fake device (`test/support/fakePixoo.ts`).
 - Use the domain terms from [GLOSSARY.md](GLOSSARY.md) (Company, Logo, Show,
   Clear, Try, On Display, …) in code, UI text and commit messages.
 - Update the README when you change configuration or user-visible behaviour.
+- Fill in the `## Release notes` section of the pull request template.
+
+## Releases and versions
+
+logo64 follows [semantic versioning](https://semver.org). Every merged pull
+request is released right away as the next version, and its `## Release notes`
+become the [GitHub Release](https://github.com/jovobe/logo64/releases) text.
+
+A maintainer gives each pull request one label that decides the version bump:
+
+| Label           | When                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `release:major` | People running logo64 have to act: a new required or renamed setting, an irreversible data change |
+| `release:minor` | A new feature or optional setting                                                             |
+| `release:patch` | Anything else that changes the app: fixes, refactors, styling, dependencies                   |
+| `release:none`  | Only docs, `.claude/`, `.github/` or top-level Markdown files                                  |
+
+You don't need to set it yourself (contributors from forks can't); the
+"Release label" check stays red until a maintainer has.
 
 ## Working with coding agents
 

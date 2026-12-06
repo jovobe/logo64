@@ -1,6 +1,6 @@
 services:
   pixoo:
-    image: ghcr.io/jovobe/logo64:latest
+    image: ghcr.io/jovobe/logo64:1 # every 1.x.y release; see "Versions" in the README
     ports:
       - "3000:3000"
     environment:

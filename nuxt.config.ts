@@ -8,6 +8,13 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  runtimeConfig: {
+    public: {
+      // The release version, from NUXT_PUBLIC_APP_VERSION (set in the Docker image).
+      appVersion: 'dev'
+    }
+  },
+
   compatibilityDate: '2025-01-15',
 
   eslint: {

@@ -1,0 +1,41 @@
+name: Release label
+
+# Advisory check that the PR carries exactly one release:* label, and that release:none
+# only covers files outside the image. Never builds the image. See the Releases section
+# in CLAUDE.md and docs/agents/releasing.md.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: release-label-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      # The check script only imports its neighbours, so no install is needed.
+      # The release scripts' tests run in ci.yml.
+      - name: Check release label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Paginated, so PRs with more than one page of files are covered. A rename counts
+          # under both its old and new path.
+          gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > files.txt
+          jq -n --argjson labels "$LABELS" --rawfile files files.txt \
+            '{labels: $labels, changedFiles: ($files | split("\n") | map(select(. != "")))}' \
+            | bun .github/release/check-pr.ts

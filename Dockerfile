@@ -17,6 +17,9 @@ WORKDIR /app
 
 LABEL org.opencontainers.image.source=https://github.com/jovobe/logo64
 
+# The release version (e.g. 1.2.0), shown in the footer. Set by the image workflow.
+ARG APP_VERSION=dev
+ENV NUXT_PUBLIC_APP_VERSION=$APP_VERSION
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000

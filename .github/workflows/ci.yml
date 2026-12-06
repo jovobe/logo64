@@ -28,3 +28,10 @@ jobs:
 
       - name: Test
         run: bun run test
+
+      # vitest skips .github/; the release scripts there use bun's test runner.
+      - name: Test release scripts
+        run: bun test ./.github
+
+      - name: Typecheck release scripts
+        run: bunx tsc -p .github/release
