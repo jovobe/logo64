@@ -1,0 +1,44 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [needs-triage]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add a company with ...
+        2. Click Show
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Docker image tag or commit SHA
+      placeholder: sha-1234567
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options:
+        - Docker image
+        - From source (bun dev / bun run build)
+  - type: input
+    id: device
+    attributes:
+      label: Device firmware
+      description: Pixoo64 firmware version, if the problem involves the device
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Server logs, browser console errors, or a photo of the display

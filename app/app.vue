@@ -1,5 +1,6 @@
 <script setup lang="ts">
 useHead({
+  title: 'logo64',
   meta: [
     { name: 'viewport', content: 'width=device-width, initial-scale=1' }
   ],
@@ -37,7 +38,7 @@ useHead({
     <UFooter>
       <template #left>
         <p class="text-sm text-muted">
-          Pixoo Display Controller • © {{ new Date().getFullYear() }}
+          logo64 • company logos for the Divoom Pixoo64
         </p>
       </template>
     </UFooter>

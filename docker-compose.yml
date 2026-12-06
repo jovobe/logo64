@@ -1,13 +1,13 @@
 services:
   pixoo:
-    image: ghcr.io/jovobe/pixoo-logo:latest
+    image: ghcr.io/jovobe/logo64:latest
     ports:
       - "3000:3000"
     environment:
       - PIXOO_IP=${PIXOO_IP}
     volumes:
-      - pixoo-data:/app/data
+      - logo64-data:/app/data
     restart: unless-stopped
 
 volumes:
-  pixoo-data:
+  logo64-data:

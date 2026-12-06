@@ -1,6 +1,7 @@
 {
-  "name": "nuxt-app",
+  "name": "logo64",
   "private": true,
+  "license": "MIT OR Apache-2.0",
   "type": "module",
   "scripts": {
     "build": "nuxt build",

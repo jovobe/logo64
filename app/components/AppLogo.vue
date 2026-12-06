@@ -42,6 +42,6 @@
         fill="var(--ui-primary)"
       />
     </svg>
-    <span class="font-semibold text-[15px] tracking-tight">Pixoo</span>
+    <span class="font-semibold text-[15px] tracking-tight">logo64</span>
   </div>
 </template>

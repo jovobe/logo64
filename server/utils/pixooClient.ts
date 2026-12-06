@@ -6,8 +6,12 @@ interface DeviceResponse {
 const DEFAULT_DEVICE_PORT = 9000
 
 // PIXOO_IP is `host` or `host:port`; a plain host targets the device's port 9000.
+// There is no default: every network is different, so an unset PIXOO_IP is an error.
 function deviceUrl(): string {
-  const address = process.env.PIXOO_IP ?? '192.168.178.94'
+  const address = process.env.PIXOO_IP?.trim()
+  if (!address) {
+    throw new Error('PIXOO_IP is not set: set it to the IP address of your Pixoo64 (see README)')
+  }
   const hostAndPort = address.includes(':') ? address : `${address}:${DEFAULT_DEVICE_PORT}`
   return `http://${hostAndPort}/divoom_api`
 }

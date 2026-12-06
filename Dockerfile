@@ -15,7 +15,7 @@ RUN bun install --production --frozen-lockfile
 FROM node:22-slim AS runtime
 WORKDIR /app
 
-LABEL org.opencontainers.image.source=https://github.com/jovobe/pixoo-logo
+LABEL org.opencontainers.image.source=https://github.com/jovobe/logo64
 
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
